@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.env
+*.db
+*.db-shm
+*.db-wal
+data/*.db*
+data/.flask_secret
+*.xlsx
+*.xlsm
+.venv/
+venv/
+.DS_Store

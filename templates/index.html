@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>Logística y Distribución · Planta Minalba (RP06)</title>
+  <link rel="icon" type="image/x-icon" href="/static/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/img/minalba_favicon.png" />
+  <style>
+    :root {
+      color-scheme: light only;
+      --canvas:        #f5f7fa;
+      --paper:         #ffffff;
+      --surface-alt:   #f8fafc;
+      --surface-muted: #f1f5f9;
+      --ink:           #0f172a;
+      --ink-strong:    #020617;
+      --polar-navy:    #002B49;
+      --cyan-polar:    #0077B6;
+      --cyan-bright:   #0ea5e9;
+      --cyan-light:    rgba(0, 119, 182, 0.09);
+      --cyan-border:   rgba(0, 119, 182, 0.24);
+      --mid-gray:      #64748b;
+      --hairline:      rgba(15, 23, 42, 0.09);
+      --green-ok:      #047857;
+      --green-bg:      #ecfdf5;
+      --green-border:  #a7f3d0;
+      --amber-warn:    #b45309;
+      --amber-bg:      #fffbeb;
+      --amber-border:  #fde68a;
+      --ember:         #dc2626;
+      --ember-bg:      #fef2f2;
+      --ember-border:  #fecaca;
+      --radius-card:   14px;
+      --radius-sm:     9px;
+      --shadow-card:   0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.06);
+      --shadow-float:  0 20px 44px -12px rgba(0, 43, 73, 0.22), 0 8px 18px -6px rgba(15, 23, 42, 0.12);
+      --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono:     "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+    button, input, select { font-family: inherit; color: inherit; }
+
+    /* ── Topbar Oficial Polar / Minalba ── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--hairline);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--polar-navy);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--mid-gray);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: var(--green-ok);
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      animation: pulseDot 1.8s ease-in-out infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1px solid var(--hairline);
+      background: var(--paper);
+      color: var(--polar-navy);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .btn:hover { background: var(--surface-muted); transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--polar-navy);
+      color: #fff;
+      border-color: var(--polar-navy);
+    }
+    .btn-primary:hover { background: #003d66; }
+    .btn-cyan {
+      background: var(--cyan-polar);
+      color: #fff;
+      border-color: var(--cyan-polar);
+    }
+    .btn-cyan:hover { background: #006296; }
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; }
+    .btn-danger { color: var(--ember); border-color: var(--ember-border); background: var(--ember-bg); }
+    .btn-danger:hover { background: #fee2e2; }
+
+    /* ── Contenedor principal ── */
+    .container {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 16px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ── Barra de filtros ── */
+    .filters-bar {
+      background: var(--paper);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 145px;
+      flex: 1 1 150px;
+    }
+    .filter-group label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--mid-gray);
+    }
+    .filter-group select, .filter-group input {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      background: var(--surface-alt);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      outline: none;
+    }
+    .filter-group select:focus, .filter-group input:focus {
+      border-color: var(--cyan-polar);
+      background: #fff;
+    }
+
+    /* ── KPIs Grid ── */
+    .kpis-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 980px) { .kpis-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .kpis-grid { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--paper);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 14px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: var(--cyan-polar);
+    }
+    .kpi-card.navy::before { background: var(--polar-navy); }
+    .kpi-card.green::before { background: var(--green-ok); }
+    .kpi-card.amber::before { background: #d97706; }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--mid-gray);
+    }
+    .kpi-value {
+      font-size: 27px;
+      font-weight: 800;
+      color: var(--polar-navy);
+      font-family: var(--font-mono);
+      letter-spacing: -0.03em;
+      margin-top: 4px;
+      line-height: 1.1;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--mid-gray);
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--cyan-light);
+      color: var(--cyan-polar);
+    }
+    .badge-navy { background: rgba(0, 43, 73, 0.09); color: var(--polar-navy); }
+    .badge-green { background: var(--green-bg); color: var(--green-ok); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber-warn); }
+
+    /* ── SINÓPTICO ANIMADO DE RUTAS (Camiones en Flujo estilo Botellas de Envasado) ── */
+    .synoptic-card {
+      background: var(--paper);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 16px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--polar-navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-hint {
+      font-size: 11.5px;
+      color: var(--mid-gray);
+    }
+
+    .synoptic-layout {
+      display: grid;
+      grid-template-columns: 205px 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 860px) {
+      .synoptic-layout { grid-template-columns: 1fr; }
+    }
+
+    .origin-hub {
+      background: linear-gradient(155deg, #002B49 0%, #004e82 65%, #0077B6 100%);
+      color: #fff;
+      border-radius: 13px;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 10px 26px -10px rgba(0, 43, 73, 0.45);
+    }
+    .origin-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 3px 8px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+    .origin-hub h3 {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-top: 6px;
+    }
+    .origin-hub p {
+      font-size: 11.5px;
+      opacity: 0.86;
+      margin-top: 4px;
+    }
+    .origin-stats {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .origin-stat-lbl { font-size: 9.5px; text-transform: uppercase; opacity: 0.8; }
+    .origin-stat-val { font-size: 15px; font-weight: 800; font-family: var(--font-mono); }
+
+    .routes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 10px;
+      max-height: 390px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .route-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .route-card:hover {
+      background: #fff;
+      border-color: var(--cyan-border);
+      box-shadow: 0 4px 12px -4px rgba(0, 119, 182, 0.18);
+    }
+    .route-card.selected {
+      background: #eff6ff;
+      border-color: var(--cyan-polar);
+      box-shadow: 0 0 0 2px rgba(0, 119, 182, 0.18);
+    }
+    .route-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .route-dest {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .dest-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--polar-navy);
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .dest-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Carril animado con camiones (inspirado en .conveyor / .conv-bottles de Envasado) */
+    .highway-stage {
+      position: relative;
+      height: 36px;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: linear-gradient(180deg, rgba(241, 245, 249, 0.5) 0%, rgba(226, 232, 240, 0.3) 100%);
+      border-radius: 8px;
+      padding: 0 6px 4px;
+    }
+    .trucks-track {
+      position: absolute;
+      bottom: 8px;
+      left: 0;
+      display: flex;
+      align-items: flex-end;
+      gap: 44px;
+      width: max-content;
+      pointer-events: none;
+    }
+    .trucks-track.flowing {
+      animation: truckDrive 3.2s linear infinite;
+      will-change: transform;
+    }
+    .trucks-track.waiting {
+      left: 14px;
+      opacity: 0.72;
+    }
+    .trucks-track.delivered {
+      left: calc(100% - 52px);
+    }
+    @keyframes truckDrive {
+      from { transform: translate3d(-58px, 0, 0); }
+      to   { transform: translate3d(26px, 0, 0); }
+    }
+
+    .road-rail {
+      width: 100%;
+      height: 6px;
+      border-radius: 99px;
+      background: #cbd5e1;
+      position: relative;
+      overflow: hidden;
+    }
+    .road-rail.flowing { background: #bae6fd; }
+    .road-rail.flowing::after {
+      content: "";
+      position: absolute;
+      inset: 0 -32px 0 0;
+      background: repeating-linear-gradient(
+        -55deg,
+        #bae6fd 0px,
+        #bae6fd 9px,
+        #7dd3fc 9px,
+        #7dd3fc 18px
+      );
+      animation: roadMove 0.85s linear infinite;
+    }
+    .road-rail.waiting { background: #fcd34d; }
+    .road-rail.delivered { background: #6ee7b7; }
+    @keyframes roadMove {
+      from { transform: translate3d(-32px, 0, 0); }
+      to   { transform: translate3d(0, 0, 0); }
+    }
+
+    .route-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--mid-gray);
+    }
+    .route-nums {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--polar-navy);
+    }
+    .status-chip {
+      border: none;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .status-chip.en-ruta { background: #e0f2fe; color: #0369a1; }
+    .status-chip.programado { background: var(--amber-bg); color: var(--amber-warn); }
+    .status-chip.entregado { background: var(--green-bg); color: var(--green-ok); }
+
+    /* ── Pestañas ── */
+    .tabs-nav {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--hairline);
+      padding-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--mid-gray);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: var(--paper); color: var(--polar-navy); }
+    .tab-btn.active {
+      background: var(--polar-navy);
+      color: #fff;
+      box-shadow: 0 4px 12px -4px rgba(0, 43, 73, 0.35);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Gráficos de Barras Interactivos ── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) { .charts-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--paper);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 16px;
+    }
+
+    .bar-list { display: flex; flex-direction: column; gap: 9px; margin-top: 8px; }
+    .bar-item { display: flex; flex-direction: column; gap: 4px; }
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .bar-name { font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--polar-navy); flex-shrink: 0; }
+    .bar-track {
+      height: 10px;
+      border-radius: 99px;
+      background: var(--surface-muted);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #002B49, #0077B6);
+      transition: width 0.35s ease;
+    }
+    .bar-fill.sparkling { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .bar-fill.green { background: linear-gradient(90deg, #047857, #10b981); }
+
+    /* Evolución diaria / semanal (columnas verticales) */
+    .col-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      height: 190px;
+      padding: 14px 6px 4px;
+      border-bottom: 1px solid var(--hairline);
+      overflow-x: auto;
+    }
+    .col-bar-wrap {
+      flex: 1 1 56px;
+      min-width: 56px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+    }
+    .col-bar-val {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--polar-navy);
+    }
+    .col-bar {
+      width: 100%;
+      max-width: 44px;
+      border-radius: 7px 7px 3px 3px;
+      background: linear-gradient(180deg, #0077B6 0%, #002B49 100%);
+      transition: height 0.35s ease;
+      min-height: 6px;
+    }
+    .col-bar-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--mid-gray);
+      text-align: center;
+    }
+
+    /* ── Tablas Dinámicas y Pedidos ── */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--hairline);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--polar-navy);
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+      position: sticky;
+      top: 0;
+    }
+    th.num, td.num { text-align: right; font-family: var(--font-mono); }
+    tr:nth-child(even) td { background: #fafcff; }
+    tr.total-row td {
+      background: #e2e8f0 !important;
+      font-weight: 800;
+      color: var(--polar-navy);
+      border-top: 2px solid var(--polar-navy);
+    }
+
+    .subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .subtab {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      background: var(--surface-alt);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .subtab.active { background: var(--cyan-polar); color: #fff; border-color: var(--cyan-polar); }
+
+    /* ── Pedidos agrupados ── */
+    .pedido-card {
+      border: 1px solid var(--hairline);
+      border-radius: 11px;
+      background: var(--surface-alt);
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    .pedido-header {
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      cursor: pointer;
+    }
+    .pedido-header:hover { background: #fff; }
+    .pedido-body {
+      display: none;
+      background: #fff;
+      border-top: 1px solid var(--hairline);
+      padding: 8px 12px;
+    }
+    .pedido-card.open .pedido-body { display: block; }
+
+    /* ── Modales ── */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.52);
+      backdrop-filter: blur(4px);
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: var(--paper);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-float);
+      padding: 20px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-head h3 { font-size: 16px; font-weight: 800; color: var(--polar-navy); }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11px; font-weight: 700; color: var(--mid-gray); text-transform: uppercase; }
+    .field input, .field select {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      font-size: 13px;
+    }
+    .dropzone {
+      border: 2px dashed var(--cyan-border);
+      background: var(--cyan-light);
+      border-radius: 12px;
+      padding: 22px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+    .dropzone strong { color: var(--polar-navy); display: block; margin-bottom: 4px; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 120;
+      background: var(--polar-navy);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-float);
+      display: none;
+    }
+    .toast.show { display: block; }
+    .toast.err { background: var(--ember); }
+
+    .pos-row {
+      display: grid;
+      grid-template-columns: 1fr 110px 36px;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    /* ── PORTADA DE SELECCIÓN DE SEMANAS + CONTADOR GLOBAL ── */
+    .global-hero {
+      background: linear-gradient(135deg, #002B49 0%, #035388 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 12px 28px -10px rgba(0, 43, 73, 0.32);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .global-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .global-hero-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .global-hero-sub {
+      font-size: 12.5px;
+      opacity: 0.86;
+      margin-top: 3px;
+    }
+    .global-counters {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 820px) { .global-counters { grid-template-columns: repeat(2, 1fr); } }
+    .gc-box {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+    .gc-box.highlight {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(125, 211, 252, 0.45);
+    }
+    .gc-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.85;
+    }
+    .gc-val {
+      font-size: 28px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      margin-top: 4px;
+      line-height: 1.1;
+    }
+    .gc-note {
+      font-size: 11px;
+      opacity: 0.82;
+      margin-top: 4px;
+    }
+
+    .weeks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .week-card {
+      background: var(--paper);
+      border: 1.5px solid var(--hairline);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: all 0.18s ease;
+    }
+    .week-card:hover {
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -10px rgba(0, 119, 182, 0.22);
+    }
+    .week-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .week-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .week-dates {
+      font-size: 11.5px;
+      color: var(--mid-gray);
+      font-weight: 600;
+    }
+    .week-cajas {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--polar-navy);
+      font-family: var(--font-mono);
+      line-height: 1.1;
+    }
+    .week-cajas span {
+      font-size: 12px;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      color: var(--mid-gray);
+      margin-left: 4px;
+    }
+    .week-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline);
+      font-size: 11.5px;
+    }
+    .week-stat-val {
+      font-weight: 800;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      display: block;
+    }
+    .week-stat-lbl {
+      font-size: 10.5px;
+      color: var(--mid-gray);
+    }
+    .week-card-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan-polar);
+    }
+    .week-card-add {
+      border: 2px dashed rgba(0, 119, 182, 0.32);
+      background: #f8fafc;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 196px;
+      color: var(--polar-navy);
+    }
+    .week-card-add:hover {
+      background: #f0f9ff;
+      border-color: var(--cyan-polar);
+    }
+    .detail-backbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow-card);
+    }
+    .detail-title-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--polar-navy);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/static/img/minalba_logo.png" alt="Minalba" />
+      <div>
+        <div class="brand-title">Logística y Distribución Nacional · RP06</div>
+        <div class="brand-sub">
+          <span class="live-pill"><span class="live-dot"></span> EN VIVO</span>
+          <span id="metaEngine">Planta Minalba San Pedro</span>
+          <span>·</span>
+          <span id="metaUpdated">Cargando...</span>
+        </div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-primary" onclick="openModal('modalImport')">📤 Subir Excel</button>
+      <button class="btn btn-cyan" onclick="exportExcel()">📥 Exportar Excel</button>
+      <button class="btn" onclick="openModal('modalPedido')">➕ Nuevo Pedido</button>
+      <span class="badge badge-navy" style="padding:6px 10px; font-size:11.5px;" title="Rol: {{ usuario.rol }}">👤 {{ usuario.nombre or usuario.username }}</span>
+      <form method="POST" action="/logout" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <button type="submit" class="btn btn-sm" title="Cerrar sesión segura">Salir</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VISTA 1 (INICIAL): PORTADA DE SELECCIÓN DE SEMANAS + CONTADOR GLOBAL -->
+    <section id="weeksHomeView" style="display:flex; flex-direction:column; gap:18px;">
+      <div class="global-hero">
+        <div class="global-hero-top">
+          <div>
+            <div class="global-hero-title">📦 Acumulado Global de Distribución · Ejercicio <span id="homeEjLabel">2027</span></div>
+            <div class="global-hero-sub">Contador en vivo sumando todas las semanas cargadas · Selecciona una tarjeta de semana para abrir su desglose completo</div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="homeEjercicio" onchange="onHomeEjercicioChange()" style="height:36px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.28); background:rgba(255,255,255,0.14); color:#fff; font-weight:700; font-size:12.5px;"></select>
+            <button class="btn" style="background:#ffffff; color:#002B49; border-color:#ffffff;" onclick="openAllWeeksDetail()">📊 Ver Acumulado Completo</button>
+          </div>
+        </div>
+        <div class="global-counters">
+          <div class="gc-box highlight">
+            <div class="gc-lbl">Cajas Acumuladas (Global)</div>
+            <div class="gc-val" id="gcCajas">0</div>
+            <div class="gc-note">Suma automática de todas las semanas</div>
+          </div>
+          <div class="gc-box">
+            <div class="gc-lbl">Semanas Cargadas</div>
+            <div class="gc-val" id="gcSemanas">0</div>
+            <div class="gc-note" id="gcSemanasNote">Ejercicio en curso</div>
+          </div>
+          <div class="gc-box">
+            <div class="gc-lbl">Viajes Acumulados</div>
+            <div class="gc-val" id="gcViajes">0</div>
+            <div class="gc-note">Pedidos únicos despachados</div>
+          </div>
+          <div class="gc-box">
+            <div class="gc-lbl">Paletas Acumuladas</div>
+            <div class="gc-val" id="gcPaletas">0</div>
+            <div class="gc-note">Volumen total paletizado</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <h2 style="font-size:15px; font-weight:800; color:var(--polar-navy);">📅 Semanas del Programa de Distribución</h2>
+          <span style="font-size:12px; color:var(--mid-gray);">Haz clic en una semana para ver sus camiones en ruta, gráficos y cuadre</span>
+        </div>
+        <div class="weeks-grid" id="weeksGrid"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: DESGLOSE COMPLETO (SINÓPTICO, KPIs, GRÁFICOS, CUADRE, PEDIDOS) -->
+    <div id="detailDashboardView" style="display:none; flex-direction:column; gap:14px;">
+      <div class="detail-backbar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="backToWeeksHome()">← Volver a Semanas</button>
+          <span class="detail-title-badge" id="detailHeaderTitle">Semana 49</span>
+        </div>
+        <div style="font-size:12px; color:var(--mid-gray);">
+          Acumulado global del ejercicio: <strong style="color:var(--polar-navy); font-family:var(--font-mono);" id="detailGlobalMini">0 cajas</strong>
+        </div>
+      </div>
+
+      <!-- Filtros Globales -->
+      <section class="filters-bar">
+      <div class="filter-group" style="max-width:130px;">
+        <label>Ejercicio Fiscal</label>
+        <select id="fEjercicio" onchange="onFilterChange()"></select>
+      </div>
+      <div class="filter-group">
+        <label>Semana / Acumulado</label>
+        <select id="fSemana" onchange="onFilterChange()"></select>
+      </div>
+      <div class="filter-group">
+        <label>Centro / Destino</label>
+        <select id="fCentro" onchange="onFilterChange()"></select>
+      </div>
+      <div class="filter-group">
+        <label>SKU / Producto</label>
+        <select id="fSku" onchange="onFilterChange()"></select>
+      </div>
+      <div class="filter-group" style="max-width:155px;">
+        <label>Vehículo</label>
+        <select id="fVehiculo" onchange="onFilterChange()">
+          <option value="">Todos</option>
+          <option value="Gandola">Gandola</option>
+          <option value="Kodiak">Kodiak</option>
+        </select>
+      </div>
+      <button class="btn btn-sm" onclick="resetFilters()" style="height:34px;">↺ Limpiar</button>
+    </section>
+
+    <!-- 4 KPIs Principales -->
+    <section class="kpis-grid">
+      <div class="kpi-card navy">
+        <div class="kpi-label">Total Cajas Despachadas</div>
+        <div class="kpi-value" id="kpiCajas">0</div>
+        <div class="kpi-sub"><span class="badge badge-navy" id="kpiPaletas">0 paletas</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Viajes / Pedidos Únicos</div>
+        <div class="kpi-value" id="kpiViajes">0</div>
+        <div class="kpi-sub">
+          <span class="badge" id="kpiGandolas">0 Gandolas</span>
+          <span class="badge badge-amber" id="kpiKodiaks">0 Kodiak</span>
+        </div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Centros Atendidos</div>
+        <div class="kpi-value" id="kpiCentros">0</div>
+        <div class="kpi-sub"><span class="badge badge-green" id="kpiSkus">0 SKUs activos</span></div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">SKU #1 Mayor Rotación</div>
+        <div class="kpi-value" id="kpiTopSkuVal" style="font-size:21px;">—</div>
+        <div class="kpi-sub" id="kpiTopSkuName">Sin datos</div>
+      </div>
+    </section>
+
+    <!-- SINÓPTICO ANIMADO DE RUTAS (Camiones saliendo de Planta Minalba RP06) -->
+    <section class="synoptic-card">
+      <div class="section-head">
+        <div>
+          <div class="section-title">🚚 Sinóptico de Despachos en Vivo · Flujo de Rutas Nacionales</div>
+          <div class="section-hint">Haz clic en cualquier destino para filtrar el tablero · Clic en el estado para alternar En Ruta / Programado / Entregado</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;font-size:11.5px;">
+          <span class="status-chip en-ruta">● En Ruta</span>
+          <span class="status-chip programado">● Programado</span>
+          <span class="status-chip entregado">● Entregado</span>
+        </div>
+      </div>
+
+      <div class="synoptic-layout">
+        <div class="origin-hub">
+          <div>
+            <span class="origin-tag">ORIGEN · RP06</span>
+            <h3>Planta Minalba San Pedro</h3>
+            <p>Despacho a Centros de Acopio (CA) y Centros Logísticos (CL)</p>
+          </div>
+          <div class="origin-stats">
+            <div>
+              <div class="origin-stat-lbl">Viajes</div>
+              <div class="origin-stat-val" id="hubViajes">0</div>
+            </div>
+            <div>
+              <div class="origin-stat-lbl">Cajas</div>
+              <div class="origin-stat-val" id="hubCajas">0</div>
+            </div>
+          </div>
+        </div>
+        <div class="routes-grid" id="routesGrid"></div>
+      </div>
+    </section>
+
+    <!-- Navegación por Pestañas -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab('tabResumen', this)">📊 Resumen y Gráficos</button>
+      <button class="tab-btn" onclick="switchTab('tabCuadre', this)">🧮 Cuadre / Tablas Dinámicas</button>
+      <button class="tab-btn" onclick="switchTab('tabPedidos', this)">📋 Pedidos y Edición</button>
+      <button class="tab-btn" onclick="switchTab('tabCentros', this)">🏭 Catálogo de Centros</button>
+    </nav>
+
+    <!-- TAB 1: Resumen y Gráficos -->
+    <section id="tabResumen" class="tab-panel active">
+      <div class="charts-grid">
+        <div class="card">
+          <div class="section-head">
+            <div class="section-title">💧 Rotación por SKU (Cajas y Participación)</div>
+          </div>
+          <div class="bar-list" id="chartSku"></div>
+        </div>
+        <div class="card">
+          <div class="section-head">
+            <div class="section-title">📍 Top Destinos por Volumen (Cajas y Viajes)</div>
+          </div>
+          <div class="bar-list" id="chartCentros"></div>
+        </div>
+        <div class="card">
+          <div class="section-head">
+            <div class="section-title">📅 Despacho Diario por Fecha de Salida</div>
+          </div>
+          <div class="col-chart" id="chartFechas"></div>
+        </div>
+        <div class="card">
+          <div class="section-head">
+            <div class="section-title">📈 Acumulado Semanal · Ejercicio Fiscal</div>
+          </div>
+          <div class="col-chart" id="chartSemanas"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Cuadre / Tablas Dinámicas -->
+    <section id="tabCuadre" class="tab-panel">
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">🧮 Validación y Cuadre Directo contra Excel</div>
+          <div class="subtabs">
+            <button class="subtab active" onclick="switchPivot('pvViajes', this)">Pedidos por Centro × Fecha</button>
+            <button class="subtab" onclick="switchPivot('pvSku', this)">Cajas por SKU × Fecha</button>
+            <button class="subtab" onclick="switchPivot('pvMatriz', this)">Matriz Centro × SKU</button>
+          </div>
+        </div>
+        <div id="pvViajes" class="table-wrap"></div>
+        <div id="pvSku" class="table-wrap" style="display:none;"></div>
+        <div id="pvMatriz" class="table-wrap" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Pedidos y Edición -->
+    <section id="tabPedidos" class="tab-panel">
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">📋 Pedidos Registrados (Agrupados por Viaje Único)</div>
+          <input id="searchPedido" type="search" placeholder="Buscar por # pedido, centro o SKU..." oninput="renderPedidos()" style="padding:7px 11px;border-radius:8px;border:1px solid var(--hairline);min-width:250px;font-size:12.5px;" />
+        </div>
+        <div id="pedidosList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Catálogo de Centros -->
+    <section id="tabCentros" class="tab-panel">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <div class="section-title">🏭 Catálogo Código ↔ Nombre de Centros (CA / CL)</div>
+            <div class="section-hint">Edita cualquier nombre o sube el Reporte de Abastecimiento para actualizar todos los centros de una vez.</div>
+          </div>
+          <button class="btn btn-cyan btn-sm" onclick="openModal('modalCentrosImport')">📤 Importar desde Reporte de Abastecimiento</button>
+        </div>
+        <div class="table-wrap" id="centrosTableWrap"></div>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <!-- MODAL: Subir Excel Programa de Distribución -->
+  <div class="modal-backdrop" id="modalImport">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>📤 Subir Programa de Distribución (Excel / CSV)</h3>
+        <button class="btn btn-sm" onclick="closeModal('modalImport')">✕</button>
+      </div>
+      <form id="formImport" onsubmit="submitImport(event)">
+        <div class="dropzone" onclick="document.getElementById('excelFile').click()">
+          <strong>Haz clic para seleccionar el archivo (.xlsx, .xlsm o .csv)</strong>
+          <span id="excelFileName" style="font-size:12px;color:var(--mid-gray);">No necesitas limpiar filas vacías ni borrar columnas; el sistema lo procesa directo.</span>
+          <input id="excelFile" type="file" accept=".xlsx,.xlsm,.csv" style="display:none;" onchange="document.getElementById('excelFileName').textContent = this.files[0]?.name || ''" />
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Ejercicio (opcional, auto)</label>
+            <input id="impEjercicio" type="number" placeholder="Ej. 2027" />
+          </div>
+          <div class="field">
+            <label>Nro. Semana (opcional, auto)</label>
+            <input id="impSemana" type="number" min="1" max="53" placeholder="Ej. 49" />
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label>Modo de Carga</label>
+            <select id="impModo">
+              <option value="reemplazar">Reemplazar esta semana si ya existe (recomendado para evitar duplicados)</option>
+              <option value="agregar">Agregar filas a la semana existente</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn" onclick="closeModal('modalImport')">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnImportSubmit">Importar Programa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Importar Catálogo de Centros -->
+  <div class="modal-backdrop" id="modalCentrosImport">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>🏭 Importar Nombres de Centros (Reporte de Abastecimiento)</h3>
+        <button class="btn btn-sm" onclick="closeModal('modalCentrosImport')">✕</button>
+      </div>
+      <form onsubmit="submitCentrosImport(event)">
+        <div class="dropzone" onclick="document.getElementById('centrosFile').click()">
+          <strong>Seleccionar Excel o CSV con códigos y nombres de centros</strong>
+          <span id="centrosFileName" style="font-size:12px;color:var(--mid-gray);">Detecta automáticamente pares como V044 → CL San Cristóbal, V001 → CL Los Ruices...</span>
+          <input id="centrosFile" type="file" accept=".xlsx,.xlsm,.csv" style="display:none;" onchange="document.getElementById('centrosFileName').textContent = this.files[0]?.name || ''" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn" onclick="closeModal('modalCentrosImport')">Cancelar</button>
+          <button type="submit" class="btn btn-cyan">Actualizar Catálogo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Nuevo Pedido Multiposición -->
+  <div class="modal-backdrop" id="modalPedido">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>➕ Registrar Nuevo Pedido (Viaje)</h3>
+        <button class="btn btn-sm" onclick="closeModal('modalPedido')">✕</button>
+      </div>
+      <form onsubmit="submitPedido(event)">
+        <div class="form-grid">
+          <div class="field">
+            <label>Nro. Pedido SAP</label>
+            <input id="pPedido" required placeholder="Ej. 4514409901" />
+          </div>
+          <div class="field">
+            <label>Centro Destino</label>
+            <select id="pCentro" required></select>
+          </div>
+          <div class="field">
+            <label>Fecha de Salida</label>
+            <input id="pFechaSalida" type="date" required />
+          </div>
+          <div class="field">
+            <label>Tipo de Vehículo</label>
+            <select id="pVehiculo">
+              <option value="Gandola">Gandola (26–28 pal)</option>
+              <option value="Kodiak">Kodiak (8–20 pal)</option>
+              <option value="Iveco">Iveco</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Ejercicio</label>
+            <input id="pEjercicio" type="number" value="2027" required />
+          </div>
+          <div class="field">
+            <label>Semana</label>
+            <input id="pSemana" type="number" value="49" min="1" max="53" required />
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <label style="font-size:11px;font-weight:800;color:var(--polar-navy);text-transform:uppercase;">Posiciones (SKUs en este viaje)</label>
+            <button type="button" class="btn btn-sm" onclick="addPosRow()">+ Agregar SKU</button>
+          </div>
+          <div id="posContainer"></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn" onclick="closeModal('modalPedido')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Pedido</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const _origFetch = window.fetch.bind(window);
+    window.fetch = async (input, init = {}) => {
+      const method = (init.method || 'GET').toUpperCase();
+      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+        const headers = new Headers(init.headers || {});
+        if (CSRF_TOKEN && !headers.has('X-CSRF-Token')) {
+          headers.set('X-CSRF-Token', CSRF_TOKEN);
+        }
+        init = { ...init, headers };
+      }
+      const resp = await _origFetch(input, init);
+      if (resp.status === 401) {
+        window.location.href = '/login';
+      }
+      return resp;
+    };
+
+    let STATE = null;
+    let VIEW_MODE = 'home'; // 'home' = Portada de semanas, 'detail' = Desglose completo
+    const fmtNum = (n) => new Intl.NumberFormat('es-VE').format(Math.round(n || 0));
+    const fmtDec = (n) => new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1 }).format(n || 0);
+    const fmtDate = (iso) => {
+      if (!iso || iso.length < 10) return iso || '—';
+      const [y, m, d] = iso.slice(0, 10).split('-');
+      return `${d}.${m}.${y}`;
+    };
+
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show' + (isErr ? ' err' : '');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 3600);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('show');
+      if (id === 'modalPedido') {
+        document.getElementById('pFechaSalida').value = new Date().toISOString().slice(0, 10);
+        const cont = document.getElementById('posContainer');
+        if (!cont.children.length) addPosRow();
+      }
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function switchPivot(id, btn) {
+      ['pvViajes', 'pvSku', 'pvMatriz'].forEach(pid => {
+        document.getElementById(pid).style.display = pid === id ? 'block' : 'none';
+      });
+      document.querySelectorAll('.subtab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function truckSvg(isGandola) {
+      if (isGandola) {
+        return `<svg width="48" height="22" viewBox="0 0 64 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="4" width="38" height="16" rx="2.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+          <rect x="4" y="8" width="34" height="4.5" rx="1" fill="#7dd3fc"/>
+          <path d="M42 8H53L60 14V20H42V8Z" fill="#60a5fa"/>
+          <path d="M45 10H52L56.5 14H45V10Z" fill="#f0f9ff"/>
+          <circle cx="11" cy="22" r="3.8" fill="#475569"/><circle cx="11" cy="22" r="1.5" fill="#e2e8f0"/>
+          <circle cx="21" cy="22" r="3.8" fill="#475569"/><circle cx="21" cy="22" r="1.5" fill="#e2e8f0"/>
+          <circle cx="51" cy="22" r="3.8" fill="#475569"/><circle cx="51" cy="22" r="1.5" fill="#e2e8f0"/>
+        </svg>`;
+      }
+      return `<svg width="40" height="22" viewBox="0 0 52 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="6" width="27" height="14" rx="2.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+        <rect x="5" y="9.5" width="23" height="4" rx="1" fill="#bae6fd"/>
+        <path d="M32 9H42L48 14.5V20H32V9Z" fill="#38bdf8"/>
+        <path d="M35 11H41L44.5 14.5H35V11Z" fill="#f0f9ff"/>
+        <circle cx="12" cy="22" r="3.8" fill="#475569"/><circle cx="12" cy="22" r="1.5" fill="#e2e8f0"/>
+        <circle cx="40" cy="22" r="3.8" fill="#475569"/><circle cx="40" cy="22" r="1.5" fill="#e2e8f0"/>
+      </svg>`;
+    }
+
+    function setViewMode(mode) {
+      VIEW_MODE = mode;
+      document.getElementById('weeksHomeView').style.display = mode === 'home' ? 'flex' : 'none';
+      document.getElementById('detailDashboardView').style.display = mode === 'detail' ? 'flex' : 'none';
+    }
+
+    function openWeekDetail(semanaId) {
+      document.getElementById('fSemana').value = String(semanaId);
+      document.getElementById('fCentro').value = '';
+      document.getElementById('fSku').value = '';
+      document.getElementById('fVehiculo').value = '';
+      setViewMode('detail');
+      loadDashboard();
+    }
+
+    function openAllWeeksDetail() {
+      document.getElementById('fSemana').value = '';
+      document.getElementById('fCentro').value = '';
+      document.getElementById('fSku').value = '';
+      document.getElementById('fVehiculo').value = '';
+      setViewMode('detail');
+      loadDashboard();
+    }
+
+    function backToWeeksHome() {
+      setViewMode('home');
+      document.getElementById('fSemana').value = '';
+      loadDashboard();
+    }
+
+    function onHomeEjercicioChange() {
+      document.getElementById('fEjercicio').value = document.getElementById('homeEjercicio').value;
+      loadDashboard();
+    }
+
+    function renderWeeksHome() {
+      const meta = STATE.meta;
+      const g = meta.global_acumulado || { ejercicio: 2027, total_semanas: 0, total_cajas: 0, total_viajes: 0, total_paletas: 0 };
+      const ejSel = document.getElementById('fEjercicio').value;
+
+      const hEj = document.getElementById('homeEjercicio');
+      hEj.innerHTML = `<option value="" style="color:#0f172a;">Todos los ejercicios</option>` +
+        (meta.ejercicios || []).map(e => `<option value="${e}" style="color:#0f172a;" ${String(e) === ejSel ? 'selected' : ''}>Ejercicio ${e}</option>`).join('');
+
+      document.getElementById('homeEjLabel').textContent = ejSel || g.ejercicio || 'Todos';
+      document.getElementById('gcCajas').textContent = fmtNum(g.total_cajas);
+      document.getElementById('gcSemanas').textContent = fmtNum(g.total_semanas);
+      document.getElementById('gcSemanasNote').textContent = g.total_semanas === 1 ? '1 semana activa acumulada' : `${g.total_semanas} semanas acumuladas`;
+      document.getElementById('gcViajes').textContent = fmtNum(g.total_viajes);
+      document.getElementById('gcPaletas').textContent = fmtDec(g.total_paletas);
+      document.getElementById('detailGlobalMini').textContent = `${fmtNum(g.total_cajas)} cajas (${g.total_semanas} sem.)`;
+
+      const semanasFiltradas = (meta.semanas || [])
+        .filter(s => !ejSel || String(s.ejercicio) === String(ejSel))
+        .sort((a, b) => (a.numero_semana - b.numero_semana));
+      const grid = document.getElementById('weeksGrid');
+      const cardsHtml = semanasFiltradas.map(s => {
+        const pct = g.total_cajas > 0 ? ((s.total_cajas / g.total_cajas) * 100).toFixed(1) : '0.0';
+        return `
+          <div class="week-card" onclick="openWeekDetail(${s.id})">
+            <div class="week-card-head">
+              <span class="week-pill">📅 ${s.etiqueta}</span>
+              <span class="week-dates">${fmtDate(s.fecha_inicio)} – ${fmtDate(s.fecha_fin)}</span>
+            </div>
+            <div>
+              <div class="week-cajas">${fmtNum(s.total_cajas)}<span>cajas</span></div>
+              <div style="font-size:11.5px; color:var(--mid-gray); margin-top:3px;">Ejercicio ${s.ejercicio} · ${pct}% del acumulado global</div>
+            </div>
+            <div class="week-stats">
+              <div><span class="week-stat-val">${fmtNum(s.total_viajes)}</span><span class="week-stat-lbl">Viajes</span></div>
+              <div><span class="week-stat-val">${fmtNum(s.total_centros)}</span><span class="week-stat-lbl">Centros</span></div>
+              <div><span class="week-stat-val">${fmtDec(s.total_paletas)}</span><span class="week-stat-lbl">Paletas</span></div>
+            </div>
+            <div class="week-card-cta">
+              <span>Ver desglose, rutas y cuadre</span>
+              <span>→</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const addCardHtml = `
+        <div class="week-card week-card-add" onclick="openModal('modalImport')">
+          <div style="font-size:26px;">📤</div>
+          <div style="font-size:14px; font-weight:800;">Subir nueva semana (Excel)</div>
+          <div style="font-size:12px; color:var(--mid-gray); max-width:220px;">Se sumará automáticamente al contador global de cajas y creará su tarjeta</div>
+        </div>
+      `;
+      grid.innerHTML = cardsHtml + addCardHtml;
+
+      const selSemId = document.getElementById('fSemana').value;
+      const semObj = (meta.semanas || []).find(s => String(s.id) === String(selSemId));
+      document.getElementById('detailHeaderTitle').textContent = semObj
+        ? `📅 ${semObj.etiqueta} · ${fmtDate(semObj.fecha_inicio)} – ${fmtDate(semObj.fecha_fin)}`
+        : `📊 Acumulado Completo · Ejercicio ${ejSel || g.ejercicio}`;
+    }
+
+    function getFilterQuery() {
+      const p = new URLSearchParams();
+      const ej = document.getElementById('fEjercicio').value;
+      const sem = document.getElementById('fSemana').value;
+      const ctr = document.getElementById('fCentro').value;
+      const sku = document.getElementById('fSku').value;
+      const veh = document.getElementById('fVehiculo').value;
+      if (ej) p.set('ejercicio', ej);
+      if (sem) p.set('semana_id', sem);
+      if (ctr) p.set('centro', ctr);
+      if (sku) p.set('sku', sku);
+      if (veh) p.set('vehiculo', veh);
+      return p.toString();
+    }
+
+    async function loadDashboard() {
+      const qs = getFilterQuery();
+      const res = await fetch('/api/dashboard' + (qs ? '?' + qs : ''));
+      STATE = await res.json();
+      populateFilters();
+      renderAll();
+    }
+
+    function populateFilters() {
+      const { ejercicios, semanas, centros_catalogo, skus_catalogo } = STATE.meta;
+      const fEj = document.getElementById('fEjercicio');
+      const curEj = fEj.value;
+      fEj.innerHTML = `<option value="">Todos</option>` + ejercicios.map(e => `<option value="${e}">Ejercicio ${e}</option>`).join('');
+      if (curEj) fEj.value = curEj; else if (ejercicios.length) fEj.value = String(ejercicios[0]);
+
+      const fSem = document.getElementById('fSemana');
+      const curSem = fSem.value;
+      fSem.innerHTML = `<option value="">Acumulado (Todas)</option>` + semanas.map(s => `<option value="${s.id}">${s.etiqueta} (${fmtDate(s.fecha_inicio)} – ${fmtDate(s.fecha_fin)})</option>`).join('');
+      if (curSem) fSem.value = curSem;
+
+      const fCtr = document.getElementById('fCentro');
+      const curCtr = fCtr.value;
+      fCtr.innerHTML = `<option value="">Todos los Centros</option>` + centros_catalogo.map(c => `<option value="${c.codigo}">${c.codigo} · ${c.nombre}</option>`).join('');
+      if (curCtr) fCtr.value = curCtr;
+
+      const fSku = document.getElementById('fSku');
+      const curSku = fSku.value;
+      fSku.innerHTML = `<option value="">Todos los SKUs</option>` + skus_catalogo.map(s => `<option value="${s.codigo}">${s.nombre_corto} (${s.codigo})</option>`).join('');
+      if (curSku) fSku.value = curSku;
+
+      // Modal pedido select
+      const pCtr = document.getElementById('pCentro');
+      const curPCtr = pCtr.value;
+      pCtr.innerHTML = centros_catalogo.map(c => `<option value="${c.codigo}">${c.codigo} · ${c.nombre}</option>`).join('');
+      if (curPCtr) pCtr.value = curPCtr;
+    }
+
+    function onFilterChange() { loadDashboard(); }
+    function resetFilters() {
+      document.getElementById('fSemana').value = '';
+      document.getElementById('fCentro').value = '';
+      document.getElementById('fSku').value = '';
+      document.getElementById('fVehiculo').value = '';
+      loadDashboard();
+    }
+
+    function renderAll() {
+      const { kpis, meta } = STATE;
+      document.getElementById('metaEngine').textContent = `Planta Minalba RP06 · ${meta.motor_bd}`;
+      document.getElementById('metaUpdated').textContent = `Actualizado: ${meta.actualizado}`;
+
+      document.getElementById('kpiCajas').textContent = fmtNum(kpis.total_cajas);
+      document.getElementById('kpiPaletas').textContent = `${fmtDec(kpis.total_paletas)} paletas`;
+      document.getElementById('kpiViajes').textContent = fmtNum(kpis.total_viajes);
+      document.getElementById('kpiGandolas').textContent = `${fmtNum(kpis.total_gandolas)} Gandolas`;
+      document.getElementById('kpiKodiaks').textContent = `${fmtNum(kpis.total_kodiaks)} Kodiak`;
+      document.getElementById('kpiCentros').textContent = fmtNum(kpis.centros_activos);
+      document.getElementById('kpiSkus').textContent = `${fmtNum(kpis.skus_activos)} SKUs activos`;
+
+      if (kpis.top_sku) {
+        document.getElementById('kpiTopSkuVal').textContent = kpis.top_sku.nombre_corto;
+        document.getElementById('kpiTopSkuName').innerHTML = `<span class="badge">${fmtNum(kpis.top_sku.cajas)} cjs (${kpis.top_sku.pct}%)</span>`;
+      } else {
+        document.getElementById('kpiTopSkuVal').textContent = '—';
+        document.getElementById('kpiTopSkuName').textContent = 'Sin datos';
+      }
+
+      document.getElementById('hubViajes').textContent = fmtNum(kpis.total_viajes);
+      document.getElementById('hubCajas').textContent = fmtNum(kpis.total_cajas);
+
+      renderWeeksHome();
+      renderSynoptic();
+      renderCharts();
+      renderPivots();
+      renderPedidos();
+      renderCentrosCatalog();
+    }
+
+    function renderSynoptic() {
+      const grid = document.getElementById('routesGrid');
+      const selectedCtr = document.getElementById('fCentro').value;
+      const rutas = STATE.rutas_sinoptico || [];
+      if (!rutas.length) {
+        grid.innerHTML = `<div style="padding:24px;color:var(--mid-gray);font-size:13px;">No hay despachos para los filtros seleccionados.</div>`;
+        return;
+      }
+      grid.innerHTML = rutas.map(r => {
+        const isGandola = r.gandolas >= r.kodiaks;
+        const estKey = r.estado_ruta === 'Entregado' ? 'delivered' : (r.estado_ruta === 'Programado' ? 'waiting' : 'flowing');
+        const chipCls = r.estado_ruta === 'Entregado' ? 'entregado' : (r.estado_ruta === 'Programado' ? 'programado' : 'en-ruta');
+        const nextEst = r.estado_ruta === 'En Ruta' ? 'Entregado' : (r.estado_ruta === 'Entregado' ? 'Programado' : 'En Ruta');
+        const trucksCount = estKey === 'flowing' ? 4 : 1;
+        const trucksHtml = Array.from({ length: trucksCount }).map(() => truckSvg(isGandola)).join('');
+        return `
+          <div class="route-card ${selectedCtr === r.centro ? 'selected' : ''}" onclick="toggleCentroFilter('${r.centro}')">
+            <div class="route-top">
+              <div class="route-dest">
+                <span class="dest-code">${r.centro}</span>
+                <span class="dest-name" title="${r.nombre}">${r.nombre}</span>
+              </div>
+              <button class="status-chip ${chipCls}" title="Cambiar estado de ruta" onclick="event.stopPropagation(); changeRouteStatus('${r.centro}', '${nextEst}')">${r.estado_ruta}</button>
+            </div>
+            <div class="highway-stage">
+              <div class="trucks-track ${estKey}">${trucksHtml}</div>
+              <div class="road-rail ${estKey}"></div>
+            </div>
+            <div class="route-meta">
+              <span class="route-nums">${r.viajes} viaje${r.viajes === 1 ? '' : 's'} · ${fmtNum(r.cajas)} cjs</span>
+              <span title="SKU principal">★ ${r.top_sku}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleCentroFilter(codigo) {
+      const sel = document.getElementById('fCentro');
+      sel.value = sel.value === codigo ? '' : codigo;
+      loadDashboard();
+    }
+
+    async function changeRouteStatus(centro, nextEstado) {
+      const semanaId = document.getElementById('fSemana').value || null;
+      await fetch(`/api/rutas/${encodeURIComponent(centro)}/estado`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estado_ruta: nextEstado, semana_id: semanaId }),
+      });
+      showToast(`Ruta ${centro} actualizada a: ${nextEstado}`);
+      loadDashboard();
+    }
+
+    function renderCharts() {
+      // 1. SKUs
+      const skus = STATE.por_sku || [];
+      const maxSku = skus.length ? skus[0].cajas : 1;
+      document.getElementById('chartSku').innerHTML = skus.map(s => `
+        <div class="bar-item">
+          <div class="bar-head">
+            <span class="bar-name" title="${s.descripcion}">${s.nombre_corto} <small style="color:var(--mid-gray);">(${s.sku})</small></span>
+            <span class="bar-val">${fmtNum(s.cajas)} cjs · ${s.pct}%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill ${s.familia === 'Sparkling' ? 'sparkling' : ''}" style="width:${(s.cajas / maxSku * 100).toFixed(1)}%"></div></div>
+        </div>
+      `).join('') || '<div style="color:var(--mid-gray);font-size:12.5px;">Sin datos</div>';
+
+      // 2. Top Centros (top 10)
+      const ctrs = (STATE.por_centro || []).slice(0, 10);
+      const maxCtr = ctrs.length ? ctrs[0].cajas : 1;
+      document.getElementById('chartCentros').innerHTML = ctrs.map(c => `
+        <div class="bar-item" style="cursor:pointer;" onclick="toggleCentroFilter('${c.centro}')">
+          <div class="bar-head">
+            <span class="bar-name">${c.centro} · ${c.nombre}</span>
+            <span class="bar-val">${fmtNum(c.cajas)} cjs · ${c.viajes} vj</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill green" style="width:${(c.cajas / maxCtr * 100).toFixed(1)}%"></div></div>
+        </div>
+      `).join('') || '<div style="color:var(--mid-gray);font-size:12.5px;">Sin datos</div>';
+
+      // 3. Diario por Fecha
+      const fechas = STATE.por_fecha || [];
+      const maxF = fechas.reduce((m, x) => Math.max(m, x.cajas), 1);
+      document.getElementById('chartFechas').innerHTML = fechas.map(f => `
+        <div class="col-bar-wrap">
+          <div class="col-bar-val">${fmtNum(f.cajas)}</div>
+          <div class="col-bar" style="height:${Math.max(8, Math.round(f.cajas / maxF * 125))}px;" title="${fmtDate(f.fecha)}: ${fmtNum(f.cajas)} cajas (${f.viajes} viajes)"></div>
+          <div class="col-bar-lbl">${fmtDate(f.fecha).slice(0, 5)}<br/><small>${f.viajes} vj</small></div>
+        </div>
+      `).join('') || '<div style="color:var(--mid-gray);font-size:12.5px;">Sin datos</div>';
+
+      // 4. Semanal acumulado
+      const sems = STATE.por_semana || [];
+      const maxS = sems.reduce((m, x) => Math.max(m, x.cajas), 1);
+      document.getElementById('chartSemanas').innerHTML = sems.map(w => `
+        <div class="col-bar-wrap">
+          <div class="col-bar-val">${fmtNum(w.cajas)}</div>
+          <div class="col-bar" style="height:${Math.max(12, Math.round(w.cajas / maxS * 125))}px;background:linear-gradient(180deg,#047857,#065f46);" title="${w.etiqueta}: ${fmtNum(w.cajas)} cjs | Acum: ${fmtNum(w.acum_cajas)} cjs"></div>
+          <div class="col-bar-lbl">Sem ${w.numero_semana}<br/><small>${w.viajes} vj</small></div>
+        </div>
+      `).join('') || '<div style="color:var(--mid-gray);font-size:12.5px;">Sin datos</div>';
+    }
+
+    function renderPivots() {
+      const { fechas, skus_desc, viajes_centro_fecha, cajas_sku_fecha, matriz_centro_sku } = STATE.pivots;
+
+      // 1. Pedidos por Centro x Fecha
+      const colTotV = {};
+      fechas.forEach(f => colTotV[f] = 0);
+      let grandV = 0;
+      const rowsV = viajes_centro_fecha.map(r => {
+        grandV += r.total;
+        const cells = fechas.map(f => {
+          const v = r.por_fecha[f] || 0;
+          colTotV[f] += v;
+          return `<td class="num">${v || ''}</td>`;
+        }).join('');
+        return `<tr><td><strong>${r.centro}</strong></td><td>${r.nombre}</td>${cells}<td class="num"><strong>${r.total}</strong></td></tr>`;
+      }).join('');
+      document.getElementById('pvViajes').innerHTML = `
+        <table>
+          <thead><tr><th>Centro</th><th>Nombre</th>${fechas.map(f => `<th class="num">${fmtDate(f)}</th>`).join('')}<th class="num">Total Viajes</th></tr></thead>
+          <tbody>${rowsV}<tr class="total-row"><td colspan="2">Total general</td>${fechas.map(f => `<td class="num">${colTotV[f]}</td>`).join('')}<td class="num">${grandV}</td></tr></tbody>
+        </table>
+      `;
+
+      // 2. Cajas por SKU x Fecha
+      const colTotS = {};
+      fechas.forEach(f => colTotS[f] = 0);
+      let grandS = 0;
+      const rowsS = cajas_sku_fecha.map(r => {
+        grandS += r.total;
+        const cells = fechas.map(f => {
+          const v = r.por_fecha[f] || 0;
+          colTotS[f] += v;
+          return `<td class="num">${v ? fmtNum(v) : ''}</td>`;
+        }).join('');
+        return `<tr><td><strong>${r.descripcion}</strong></td>${cells}<td class="num"><strong>${fmtNum(r.total)}</strong></td></tr>`;
+      }).join('');
+      document.getElementById('pvSku').innerHTML = `
+        <table>
+          <thead><tr><th>Descripción SKU</th>${fechas.map(f => `<th class="num">${fmtDate(f)}</th>`).join('')}<th class="num">Total Cajas</th></tr></thead>
+          <tbody>${rowsS}<tr class="total-row"><td>Total general</td>${fechas.map(f => `<td class="num">${fmtNum(colTotS[f])}</td>`).join('')}<td class="num">${fmtNum(grandS)}</td></tr></tbody>
+        </table>
+      `;
+
+      // 3. Matriz Centro x SKU
+      const colTotM = {};
+      skus_desc.forEach(d => colTotM[d] = 0);
+      let grandM = 0;
+      const rowsM = matriz_centro_sku.map(r => {
+        grandM += r.total;
+        const cells = skus_desc.map(d => {
+          const v = r.por_sku[d] || 0;
+          colTotM[d] += v;
+          return `<td class="num">${v ? fmtNum(v) : ''}</td>`;
+        }).join('');
+        return `<tr><td><strong>${r.centro}</strong></td><td>${r.nombre}</td>${cells}<td class="num"><strong>${fmtNum(r.total)}</strong></td></tr>`;
+      }).join('');
+      document.getElementById('pvMatriz').innerHTML = `
+        <table>
+          <thead><tr><th>Centro</th><th>Nombre</th>${skus_desc.map(d => `<th class="num" title="${d}">${d.replace('MINALBA AGUA PET ', '').replace('MINALBA ', '').slice(0, 18)}</th>`).join('')}<th class="num">Total Cajas</th></tr></thead>
+          <tbody>${rowsM}<tr class="total-row"><td colspan="2">Total general</td>${skus_desc.map(d => `<td class="num">${fmtNum(colTotM[d])}</td>`).join('')}<td class="num">${fmtNum(grandM)}</td></tr></tbody>
+        </table>
+      `;
+    }
+
+    function renderPedidos() {
+      const q = (document.getElementById('searchPedido').value || '').trim().toLowerCase();
+      const list = (STATE.pedidos || []).filter(p => {
+        if (!q) return true;
+        return p.pedido.toLowerCase().includes(q)
+          || p.centro.toLowerCase().includes(q)
+          || p.centro_nombre.toLowerCase().includes(q)
+          || p.posiciones.some(pos => pos.descripcion.toLowerCase().includes(q) || pos.sku.includes(q));
+      });
+      const cont = document.getElementById('pedidosList');
+      if (!list.length) {
+        cont.innerHTML = `<div style="padding:18px;color:var(--mid-gray);font-size:13px;">No se encontraron pedidos.</div>`;
+        return;
+      }
+      cont.innerHTML = list.map(p => `
+        <div class="pedido-card" id="ped-${p.pedido}">
+          <div class="pedido-header" onclick="this.parentElement.classList.toggle('open')">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="dest-code">${p.centro}</span>
+              <strong>${p.centro_nombre}</strong>
+              <span class="badge badge-navy">Pedido #${p.pedido}</span>
+              <span class="badge">${p.tipo_vehiculo} · ${fmtDec(p.paletas)} pal</span>
+              <span style="font-size:11.5px;color:var(--mid-gray);">Salida: ${fmtDate(p.fecha_salida)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <strong style="font-family:var(--font-mono);color:var(--polar-navy);">${fmtNum(p.cajas)} cjs</strong>
+              <span style="font-size:11px;color:var(--mid-gray);">${p.posiciones.length} SKU${p.posiciones.length === 1 ? '' : 's'} ▾</span>
+              <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deletePedido('${p.pedido}', ${p.semana_id})">🗑</button>
+            </div>
+          </div>
+          <div class="pedido-body">
+            <table>
+              <thead><tr><th>SKU</th><th>Descripción</th><th class="num">Cajas</th><th class="num">Paletas</th><th class="num">Cjs/Pal</th></tr></thead>
+              <tbody>
+                ${p.posiciones.map(pos => `
+                  <tr>
+                    <td style="font-family:var(--font-mono);">${pos.sku}</td>
+                    <td>${pos.descripcion}</td>
+                    <td class="num"><strong>${fmtNum(pos.cajas)}</strong></td>
+                    <td class="num">${fmtDec(pos.paletas)}</td>
+                    <td class="num">${pos.cjs_x_pal}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderCentrosCatalog() {
+      const list = STATE.meta.centros_catalogo || [];
+      document.getElementById('centrosTableWrap').innerHTML = `
+        <table>
+          <thead><tr><th>Código SAP</th><th>Nombre del Centro (editable)</th><th>Tipo</th><th>Región</th><th>Acción</th></tr></thead>
+          <tbody>
+            ${list.map(c => `
+              <tr>
+                <td><strong style="font-family:var(--font-mono);">${c.codigo}</strong></td>
+                <td><input id="cn-${c.codigo}" value="${c.nombre.replace(/"/g, '&quot;')}" style="width:100%;min-width:210px;padding:5px 8px;border:1px solid var(--hairline);border-radius:6px;" /></td>
+                <td>
+                  <select id="ct-${c.codigo}" style="padding:5px 7px;border:1px solid var(--hairline);border-radius:6px;">
+                    ${['CL', 'CA', 'AG', 'PL'].map(t => `<option value="${t}" ${c.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}
+                  </select>
+                </td>
+                <td><input id="cr-${c.codigo}" value="${c.region || 'Nacional'}" style="width:120px;padding:5px 8px;border:1px solid var(--hairline);border-radius:6px;" /></td>
+                <td><button class="btn btn-sm btn-primary" onclick="saveCentro('${c.codigo}')">💾 Guardar</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function saveCentro(codigo) {
+      const nombre = document.getElementById(`cn-${codigo}`).value.trim();
+      const tipo = document.getElementById(`ct-${codigo}`).value;
+      const region = document.getElementById(`cr-${codigo}`).value.trim();
+      const res = await fetch('/api/centros', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo, nombre, tipo, region }),
+      });
+      const data = await res.json();
+      if (data.ok) { showToast(`Centro ${codigo} guardado como "${nombre}"`); loadDashboard(); }
+      else showToast(data.error || 'Error guardando centro', true);
+    }
+
+    async function submitImport(e) {
+      e.preventDefault();
+      const fileInput = document.getElementById('excelFile');
+      if (!fileInput.files.length) return showToast('Selecciona un archivo Excel o CSV primero.', true);
+      const fd = new FormData();
+      fd.append('file', fileInput.files[0]);
+      const ej = document.getElementById('impEjercicio').value;
+      const sem = document.getElementById('impSemana').value;
+      if (ej) fd.append('ejercicio', ej);
+      if (sem) fd.append('numero_semana', sem);
+      fd.append('modo', document.getElementById('impModo').value);
+
+      const btn = document.getElementById('btnImportSubmit');
+      btn.disabled = true; btn.textContent = 'Importando...';
+      try {
+        const res = await fetch('/api/import/excel', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Error al importar');
+        closeModal('modalImport');
+        showToast(`✅ ${data.etiqueta} cargada: ${data.pedidos_unicos} viajes · ${fmtNum(data.total_cajas)} cajas`);
+        fileInput.value = '';
+        document.getElementById('excelFileName').textContent = '';
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false; btn.textContent = 'Importar Programa';
+      }
+    }
+
+    async function submitCentrosImport(e) {
+      e.preventDefault();
+      const fileInput = document.getElementById('centrosFile');
+      if (!fileInput.files.length) return showToast('Selecciona un archivo primero.', true);
+      const fd = new FormData();
+      fd.append('file', fileInput.files[0]);
+      const res = await fetch('/api/centros/import', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.ok) {
+        closeModal('modalCentrosImport');
+        showToast(`✅ ${data.actualizados} centros actualizados en el catálogo`);
+        loadDashboard();
+      } else {
+        showToast(data.error || 'Error importando centros', true);
+      }
+    }
+
+    function exportExcel() {
+      const qs = getFilterQuery();
+      window.location.href = '/api/export/excel' + (qs ? '?' + qs : '');
+    }
+
+    function addPosRow() {
+      const skus = (STATE?.meta?.skus_catalogo) || [];
+      const row = document.createElement('div');
+      row.className = 'pos-row';
+      row.innerHTML = `
+        <select class="pos-sku" style="padding:7px;border-radius:8px;border:1px solid var(--hairline);">
+          ${skus.map(s => `<option value="${s.codigo}">${s.nombre_corto} (${s.codigo})</option>`).join('')}
+        </select>
+        <input class="pos-cajas" type="number" min="1" required placeholder="Cajas" style="padding:7px;border-radius:8px;border:1px solid var(--hairline);" />
+        <button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">✕</button>
+      `;
+      document.getElementById('posContainer').appendChild(row);
+    }
+
+    async function submitPedido(e) {
+      e.preventDefault();
+      const posiciones = Array.from(document.querySelectorAll('#posContainer .pos-row')).map(r => ({
+        sku: r.querySelector('.pos-sku').value,
+        cajas: Number(r.querySelector('.pos-cajas').value || 0),
+      })).filter(x => x.cajas > 0);
+      if (!posiciones.length) return showToast('Agrega al menos 1 SKU con cajas > 0.', true);
+
+      const payload = {
+        pedido: document.getElementById('pPedido').value.trim(),
+        centro: document.getElementById('pCentro').value,
+        fecha_salida: document.getElementById('pFechaSalida').value,
+        tipo_vehiculo: document.getElementById('pVehiculo').value,
+        ejercicio: Number(document.getElementById('pEjercicio').value || 2027),
+        numero_semana: Number(document.getElementById('pSemana').value || 49),
+        posiciones,
+      };
+      const res = await fetch('/api/pedidos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        closeModal('modalPedido');
+        document.getElementById('pPedido').value = '';
+        document.getElementById('posContainer').innerHTML = '';
+        showToast(`✅ Pedido #${data.pedido} registrado (${data.posiciones} SKUs)`);
+        loadDashboard();
+      } else {
+        showToast(data.error || 'Error guardando pedido', true);
+      }
+    }
+
+    async function deletePedido(pedido, semanaId) {
+      if (!confirm(`¿Eliminar el pedido #${pedido} y todas sus posiciones?`)) return;
+      await fetch(`/api/pedidos/${encodeURIComponent(pedido)}?semana_id=${semanaId}`, { method: 'DELETE' });
+      showToast(`Pedido #${pedido} eliminado`);
+      loadDashboard();
+    }
+
+    // Conexión en vivo SSE
+    function connectSSE() {
+      const es = new EventSource('/api/stream');
+      es.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type && msg.type !== 'connected') {
+            loadDashboard();
+          }
+        } catch (_) {}
+      };
+      es.onerror = () => {
+        es.close();
+        setTimeout(connectSSE, 4000);
+      };
+    }
+
+    loadDashboard();
+    connectSSE();
+  </script>
+</body>
+</html>

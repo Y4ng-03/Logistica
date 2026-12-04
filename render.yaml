@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: logistica-distribucion-minalba
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --worker-class gthread --threads 32 --timeout 0
+    healthCheckPath: /healthz
+    envVars:
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: PLANT_TZ_OFFSET_HOURS
+        value: "-4"
+      - key: SESION_MAX_SEGUNDOS
+        value: "28800"
+      - key: SESION_INACTIVA_SEGUNDOS
+        value: "7200"
+      - key: TRUST_PROXY_COUNT
+        value: "1"
+      - key: ORIGENES_PERMITIDOS
+        value: ""
