@@ -299,59 +299,8 @@
     }
 
     .synoptic-layout {
-      display: grid;
-      grid-template-columns: 205px 1fr;
-      gap: 14px;
-      align-items: stretch;
+      display: block;
     }
-    @media (max-width: 860px) {
-      .synoptic-layout { grid-template-columns: 1fr; }
-    }
-
-    .origin-hub {
-      background: linear-gradient(155deg, #002B49 0%, #004e82 65%, #0077B6 100%);
-      color: #fff;
-      border-radius: 13px;
-      padding: 16px 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 10px 26px -10px rgba(0, 43, 73, 0.45);
-    }
-    .origin-tag {
-      display: inline-block;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      background: rgba(255, 255, 255, 0.16);
-      padding: 3px 8px;
-      border-radius: 999px;
-      width: fit-content;
-    }
-    .origin-hub h3 {
-      font-size: 16px;
-      font-weight: 800;
-      line-height: 1.2;
-      margin-top: 6px;
-    }
-    .origin-hub p {
-      font-size: 11.5px;
-      opacity: 0.86;
-      margin-top: 4px;
-    }
-    .origin-stats {
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 10px;
-      padding: 10px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .origin-stat-lbl { font-size: 9.5px; text-transform: uppercase; opacity: 0.8; }
-    .origin-stat-val { font-size: 15px; font-weight: 800; font-family: var(--font-mono); }
 
     .routes-grid {
       display: grid;
@@ -1159,23 +1108,6 @@
       </div>
 
       <div class="synoptic-layout">
-        <div class="origin-hub">
-          <div>
-            <span class="origin-tag">ORIGEN · RP06</span>
-            <h3>Planta Minalba San Pedro</h3>
-            <p>Despacho a Centros de Acopio (CA) y Centros Logísticos (CL)</p>
-          </div>
-          <div class="origin-stats">
-            <div>
-              <div class="origin-stat-lbl">Viajes</div>
-              <div class="origin-stat-val" id="hubViajes">0</div>
-            </div>
-            <div>
-              <div class="origin-stat-lbl">Cajas</div>
-              <div class="origin-stat-val" id="hubCajas">0</div>
-            </div>
-          </div>
-        </div>
         <div class="routes-grid" id="routesGrid"></div>
       </div>
     </section>
@@ -1638,9 +1570,6 @@
         document.getElementById('kpiTopSkuVal').textContent = '—';
         document.getElementById('kpiTopSkuName').textContent = 'Sin datos';
       }
-
-      document.getElementById('hubViajes').textContent = fmtNum(kpis.total_viajes);
-      document.getElementById('hubCajas').textContent = fmtNum(kpis.total_cajas);
 
       renderWeeksHome();
       renderSynoptic();
