@@ -1150,7 +1150,6 @@
       <div class="section-head">
         <div>
           <div class="section-title">🚚 Sinóptico de Despachos en Vivo · Flujo de Rutas Nacionales</div>
-          <div class="section-hint">Estados automatizados por horario de salida y llegada (21 centros oficiales) · Clic en destino para filtrar · Clic en estado para alternar</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;font-size:11.5px;flex-wrap:wrap;">
           <span class="status-chip preparando">● Preparando</span>
@@ -1681,10 +1680,6 @@
               </div>
               <button class="status-chip ${chipCls}" title="${modeTitle}" onclick="event.stopPropagation(); changeRouteStatus('${r.centro}', '${nextEst}')">${r.estado_ruta}</button>
             </div>
-            <div class="route-eta-row">
-              <span class="route-eta-tag" title="Horario de salida y llegada configurado">🕒 ${r.eta_texto || `${r.hora_salida || '07:00'} → ${r.hora_llegada || '12:00'}`}</span>
-              <span class="mode-pill ${r.modo_estado === 'MANUAL' ? 'manual' : ''}">${r.modo_estado === 'MANUAL' ? 'MANUAL' : `AUTO · ${Math.round(progPct)}%`}</span>
-            </div>
             <div class="highway-stage">
               <div class="trucks-track ${estKey}">${trucksHtml}</div>
               <div class="road-rail ${estKey}"></div>
@@ -1855,7 +1850,7 @@
               <span class="badge badge-navy">Pedido #${p.pedido}</span>
               <span class="badge">${p.tipo_vehiculo} · ${fmtDec(p.paletas)} pal</span>
               <span class="status-chip ${p.estado_ruta === 'Entregado' ? 'entregado' : (p.estado_ruta === 'Preparando' ? 'preparando' : 'en-ruta')}" style="cursor:default;">${p.estado_ruta}</span>
-              <span style="font-size:11.5px;color:var(--mid-gray);">Salida: ${fmtDate(p.fecha_salida)} · 🕒 ${p.eta_texto || ''}</span>
+              <span style="font-size:11.5px;color:var(--mid-gray);">Salida: ${fmtDate(p.fecha_salida)}</span>
             </div>
             <div style="display:flex;align-items:center;gap:10px;">
               <strong style="font-family:var(--font-mono);color:var(--polar-navy);">${fmtNum(p.cajas)} cjs</strong>
