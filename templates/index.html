@@ -504,8 +504,57 @@
       cursor: pointer;
     }
     .status-chip.en-ruta { background: #e0f2fe; color: #0369a1; }
-    .status-chip.programado { background: var(--amber-bg); color: var(--amber-warn); }
+    .status-chip.preparando, .status-chip.programado { background: var(--amber-bg); color: var(--amber-warn); }
     .status-chip.entregado { background: var(--green-bg); color: var(--green-ok); }
+    .route-eta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.5px;
+      color: var(--mid-gray);
+      margin-top: -2px;
+    }
+    .route-eta-tag {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #0369a1;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+    .mode-pill {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+    .mode-pill.manual {
+      background: #fef3c7;
+      color: #b45309;
+      border-color: #fde68a;
+    }
+    .route-prog-bar {
+      width: 100%;
+      height: 4px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .route-prog-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #38bdf8, #0284c7);
+      transition: width 0.4s ease;
+    }
+    .route-prog-fill.delivered { background: #10b981; }
+    .route-prog-fill.waiting { background: #f59e0b; }
 
     /* ── Pestañas ── */
     .tabs-nav {
@@ -1101,11 +1150,11 @@
       <div class="section-head">
         <div>
           <div class="section-title">🚚 Sinóptico de Despachos en Vivo · Flujo de Rutas Nacionales</div>
-          <div class="section-hint">Haz clic en cualquier destino para filtrar el tablero · Clic en el estado para alternar En Ruta / Programado / Entregado</div>
+          <div class="section-hint">Estados automatizados por horario de salida y llegada (21 centros oficiales) · Clic en destino para filtrar · Clic en estado para alternar</div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;font-size:11.5px;">
+        <div style="display:flex;gap:8px;align-items:center;font-size:11.5px;flex-wrap:wrap;">
+          <span class="status-chip preparando">● Preparando</span>
           <span class="status-chip en-ruta">● En Ruta</span>
-          <span class="status-chip programado">● Programado</span>
           <span class="status-chip entregado">● Entregado</span>
         </div>
       </div>
@@ -1203,8 +1252,8 @@
       <div class="card">
         <div class="section-head">
           <div>
-            <div class="section-title">🏭 Catálogo Código ↔ Nombre de Centros (CA / CL)</div>
-            <div class="section-hint">Edita cualquier nombre o sube el Reporte de Abastecimiento para actualizar todos los centros de una vez.</div>
+            <div class="section-title">🏭 Catálogo Oficial de 21 Centros y Horarios de Llegada (CA / CL / CD)</div>
+            <div class="section-hint">Solo estos 21 centros oficiales se muestran al subir Excel. Configura Días de Tránsito, Hora Salida y Hora Llegada para automatizar Preparando → En Ruta → Entregado.</div>
           </div>
           <button class="btn btn-cyan btn-sm" onclick="openModal('modalCentrosImport')">📤 Importar desde Reporte de Abastecimiento</button>
         </div>
@@ -1612,11 +1661,17 @@
       }
       grid.innerHTML = rutas.map(r => {
         const isGandola = r.gandolas >= r.kodiaks;
-        const estKey = r.estado_ruta === 'Entregado' ? 'delivered' : (r.estado_ruta === 'Programado' ? 'waiting' : 'flowing');
-        const chipCls = r.estado_ruta === 'Entregado' ? 'entregado' : (r.estado_ruta === 'Programado' ? 'programado' : 'en-ruta');
-        const nextEst = r.estado_ruta === 'En Ruta' ? 'Entregado' : (r.estado_ruta === 'Entregado' ? 'Programado' : 'En Ruta');
+        const estKey = r.estado_ruta === 'Entregado' ? 'delivered' : (r.estado_ruta === 'Preparando' ? 'waiting' : 'flowing');
+        const chipCls = r.estado_ruta === 'Entregado' ? 'entregado' : (r.estado_ruta === 'Preparando' ? 'preparando' : 'en-ruta');
+        const nextEst = r.modo_estado === 'AUTO'
+          ? 'Preparando'
+          : (r.estado_ruta === 'Preparando' ? 'En Ruta' : (r.estado_ruta === 'En Ruta' ? 'Entregado' : 'AUTO'));
         const trucksCount = estKey === 'flowing' ? 4 : 1;
         const trucksHtml = Array.from({ length: trucksCount }).map(() => truckSvg(isGandola)).join('');
+        const progPct = Number(r.progreso_pct || 0);
+        const modeTitle = r.modo_estado === 'AUTO'
+          ? 'Automático por horario (clic para forzar estado manual)'
+          : 'Estado manual (clic para avanzar o volver a AUTO)';
         return `
           <div class="route-card ${selectedCtr === r.centro ? 'selected' : ''}" onclick="toggleCentroFilter('${r.centro}')">
             <div class="route-top">
@@ -1624,11 +1679,18 @@
                 <span class="dest-code">${r.centro}</span>
                 <span class="dest-name" title="${r.nombre}">${r.nombre}</span>
               </div>
-              <button class="status-chip ${chipCls}" title="Cambiar estado de ruta" onclick="event.stopPropagation(); changeRouteStatus('${r.centro}', '${nextEst}')">${r.estado_ruta}</button>
+              <button class="status-chip ${chipCls}" title="${modeTitle}" onclick="event.stopPropagation(); changeRouteStatus('${r.centro}', '${nextEst}')">${r.estado_ruta}</button>
+            </div>
+            <div class="route-eta-row">
+              <span class="route-eta-tag" title="Horario de salida y llegada configurado">🕒 ${r.eta_texto || `${r.hora_salida || '07:00'} → ${r.hora_llegada || '12:00'}`}</span>
+              <span class="mode-pill ${r.modo_estado === 'MANUAL' ? 'manual' : ''}">${r.modo_estado === 'MANUAL' ? 'MANUAL' : `AUTO · ${Math.round(progPct)}%`}</span>
             </div>
             <div class="highway-stage">
               <div class="trucks-track ${estKey}">${trucksHtml}</div>
               <div class="road-rail ${estKey}"></div>
+            </div>
+            <div class="route-prog-bar" title="Progreso estimado de ruta: ${progPct}%">
+              <div class="route-prog-fill ${estKey}" style="width:${Math.max(estKey === 'waiting' ? 4 : 8, progPct)}%"></div>
             </div>
             <div class="route-meta">
               <span class="route-nums">${r.viajes} viaje${r.viajes === 1 ? '' : 's'} · ${fmtNum(r.cajas)} cjs</span>
@@ -1792,7 +1854,8 @@
               <strong>${p.centro_nombre}</strong>
               <span class="badge badge-navy">Pedido #${p.pedido}</span>
               <span class="badge">${p.tipo_vehiculo} · ${fmtDec(p.paletas)} pal</span>
-              <span style="font-size:11.5px;color:var(--mid-gray);">Salida: ${fmtDate(p.fecha_salida)}</span>
+              <span class="status-chip ${p.estado_ruta === 'Entregado' ? 'entregado' : (p.estado_ruta === 'Preparando' ? 'preparando' : 'en-ruta')}" style="cursor:default;">${p.estado_ruta}</span>
+              <span style="font-size:11.5px;color:var(--mid-gray);">Salida: ${fmtDate(p.fecha_salida)} · 🕒 ${p.eta_texto || ''}</span>
             </div>
             <div style="display:flex;align-items:center;gap:10px;">
               <strong style="font-family:var(--font-mono);color:var(--polar-navy);">${fmtNum(p.cajas)} cjs</strong>
@@ -1824,18 +1887,39 @@
       const list = STATE.meta.centros_catalogo || [];
       document.getElementById('centrosTableWrap').innerHTML = `
         <table>
-          <thead><tr><th>Código SAP</th><th>Nombre del Centro (editable)</th><th>Tipo</th><th>Región</th><th>Acción</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Código SAP</th>
+              <th>Nombre del Centro (editable)</th>
+              <th>Tipo</th>
+              <th>Región</th>
+              <th>Días Tránsito</th>
+              <th>Hora Salida</th>
+              <th>Hora Llegada</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
           <tbody>
             ${list.map(c => `
               <tr>
                 <td><strong style="font-family:var(--font-mono);">${c.codigo}</strong></td>
-                <td><input id="cn-${c.codigo}" value="${c.nombre.replace(/"/g, '&quot;')}" style="width:100%;min-width:210px;padding:5px 8px;border:1px solid var(--hairline);border-radius:6px;" /></td>
+                <td><input id="cn-${c.codigo}" value="${c.nombre.replace(/"/g, '&quot;')}" style="width:100%;min-width:190px;padding:5px 8px;border:1px solid var(--hairline);border-radius:6px;" /></td>
                 <td>
                   <select id="ct-${c.codigo}" style="padding:5px 7px;border:1px solid var(--hairline);border-radius:6px;">
-                    ${['CL', 'CA', 'AG', 'PL'].map(t => `<option value="${t}" ${c.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}
+                    ${['CA', 'CL', 'CD'].map(t => `<option value="${t}" ${c.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}
                   </select>
                 </td>
-                <td><input id="cr-${c.codigo}" value="${c.region || 'Nacional'}" style="width:120px;padding:5px 8px;border:1px solid var(--hairline);border-radius:6px;" /></td>
+                <td><input id="cr-${c.codigo}" value="${c.region || 'Nacional'}" style="width:105px;padding:5px 8px;border:1px solid var(--hairline);border-radius:6px;" /></td>
+                <td>
+                  <select id="cd-${c.codigo}" style="padding:5px 7px;border:1px solid var(--hairline);border-radius:6px;">
+                    <option value="0" ${Number(c.dias_transito || 0) === 0 ? 'selected' : ''}>Mismo día (0)</option>
+                    <option value="1" ${Number(c.dias_transito || 0) === 1 ? 'selected' : ''}>+1 día después</option>
+                    <option value="2" ${Number(c.dias_transito || 0) === 2 ? 'selected' : ''}>+2 días después</option>
+                    <option value="3" ${Number(c.dias_transito || 0) === 3 ? 'selected' : ''}>+3 días después</option>
+                  </select>
+                </td>
+                <td><input id="cs-${c.codigo}" type="time" value="${c.hora_salida || '07:00'}" style="padding:4px 6px;border:1px solid var(--hairline);border-radius:6px;font-family:var(--font-mono);" /></td>
+                <td><input id="cl-${c.codigo}" type="time" value="${c.hora_llegada || '12:00'}" style="padding:4px 6px;border:1px solid var(--hairline);border-radius:6px;font-family:var(--font-mono);" /></td>
                 <td><button class="btn btn-sm btn-primary" onclick="saveCentro('${c.codigo}')">💾 Guardar</button></td>
               </tr>
             `).join('')}
@@ -1848,13 +1932,16 @@
       const nombre = document.getElementById(`cn-${codigo}`).value.trim();
       const tipo = document.getElementById(`ct-${codigo}`).value;
       const region = document.getElementById(`cr-${codigo}`).value.trim();
+      const dias_transito = Number(document.getElementById(`cd-${codigo}`).value || 0);
+      const hora_salida = document.getElementById(`cs-${codigo}`).value || '07:00';
+      const hora_llegada = document.getElementById(`cl-${codigo}`).value || '12:00';
       const res = await fetch('/api/centros', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ codigo, nombre, tipo, region }),
+        body: JSON.stringify({ codigo, nombre, tipo, region, dias_transito, hora_salida, hora_llegada }),
       });
       const data = await res.json();
-      if (data.ok) { showToast(`Centro ${codigo} guardado como "${nombre}"`); loadDashboard(); }
+      if (data.ok) { showToast(`Centro ${codigo} guardado (${hora_salida} → +${dias_transito}d ${hora_llegada})`); loadDashboard(); }
       else showToast(data.error || 'Error guardando centro', true);
     }
 
@@ -1877,7 +1964,8 @@
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Error al importar');
         closeModal('modalImport');
-        showToast(`✅ ${data.etiqueta} cargada: ${data.pedidos_unicos} viajes · ${fmtNum(data.total_cajas)} cajas`);
+        const ignTxt = data.filas_ignoradas > 0 ? ` (${data.filas_ignoradas} filas de centros externos filtradas)` : '';
+        showToast(`✅ ${data.etiqueta} cargada: ${data.pedidos_unicos} viajes · ${fmtNum(data.total_cajas)} cajas${ignTxt}`);
         fileInput.value = '';
         document.getElementById('excelFileName').textContent = '';
         await loadDashboard();
@@ -1984,6 +2072,14 @@
 
     loadDashboard();
     connectSSE();
+
+    // Actualización automática cada 60 s para transiciones en vivo Preparando -> En Ruta -> Entregado
+    setInterval(() => {
+      const modalOpen = document.querySelector('.modal-backdrop.show');
+      if (!modalOpen && !document.hidden) {
+        loadDashboard();
+      }
+    }, 60000);
   </script>
 </body>
 </html>

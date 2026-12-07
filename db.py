@@ -175,36 +175,47 @@ def get_db():
             raw.close()
 
 
-# Catálogo inicial oficial basado en Red Natural + Reporte de Abastecimiento + Audio 1
-DEFAULT_CENTROS: List[Tuple[str, str, str, str]] = [
-    ("RCM4", "CA San Joaquín", "CA", "Centro"),
-    ("V001", "CL Los Ruices", "CL", "Capital"),
-    ("V002", "Agencia Caracas-Oeste", "AG", "Capital"),
-    ("V003", "Agencia Catia La Mar", "AG", "Capital"),
-    ("V007", "Agencia Ocumare", "AG", "Centro"),
-    ("V008", "Agencia Los Teques", "AG", "Capital"),
-    ("V010", "Agencia Guarenas", "AG", "Capital"),
-    ("V019", "CL Destino V019", "CL", "Nacional"),
-    ("V022", "Agencia Santa Lucía", "AG", "Capital"),
-    ("V024", "Agencia Pto. Cabello", "AG", "Centro"),
-    ("V025", "Agencia Valencia", "AG", "Centro"),
-    ("V028", "Agencia San Fernando", "AG", "Llanos"),
-    ("V031", "Agencia Barquisimeto", "AG", "Occidente"),
-    ("V035", "CL Destino V035", "CL", "Nacional"),
-    ("V041", "CL Destino V041", "CL", "Nacional"),
-    ("V044", "CL San Cristóbal", "CL", "Occidente"),
-    ("V046", "CL Destino V046", "CL", "Nacional"),
-    ("V062", "CL Destino V062", "CL", "Nacional"),
-    ("V065", "CL Destino V065", "CL", "Nacional"),
-    ("V067", "CL Destino V067", "CL", "Nacional"),
-    ("V068", "CL Destino V068", "CL", "Nacional"),
-    ("V078", "CL Destino V078", "CL", "Nacional"),
-    ("V084", "CL Destino V084", "CL", "Nacional"),
-    ("V088", "CL Destino V088", "CL", "Nacional"),
-    ("V099", "CL Destino V099", "CL", "Nacional"),
-    ("RP02", "Planta Caucagua (RP02)", "PL", "Capital"),
-    ("RP09", "Planta Oriente (RP09)", "PL", "Oriente"),
+# Catálogo oficial exclusivo de los 21 centros activos distribuidos por Planta Minalba (RP06).
+# Tupla: (codigo, nombre, tipo, region, dias_transito, hora_salida, hora_llegada)
+DEFAULT_CENTROS: List[Tuple[str, str, str, str, int, str, str]] = [
+    ("RCM4", "CA SAN JOAQUIN", "CA", "Centro", 0, "07:00", "12:00"),
+    ("RP02", "CA PLANTA CAUCAGUA", "CA", "Capital", 0, "07:00", "11:30"),
+    ("V010", "CL GUARENAS", "CL", "Capital", 0, "07:00", "11:00"),
+    ("RP09", "CA PLANTA BARCELONA", "CA", "Oriente", 1, "07:00", "09:00"),
+    ("V088", "CD ANZOATEGUI", "CD", "Oriente", 1, "07:00", "09:00"),
+    ("V041", "CL NUEVA ESPARTA", "CL", "Oriente", 2, "07:00", "10:00"),
+    ("V001", "CL RUICES I", "CL", "Capital", 0, "07:00", "11:00"),
+    ("V078", "CL LA YAGUARA", "CL", "Capital", 0, "07:00", "11:30"),
+    ("V046", "CL RUICES II", "CL", "Capital", 0, "07:00", "11:00"),
+    ("V035", "CL SAN MARTIN", "CL", "Capital", 0, "07:00", "11:30"),
+    ("V007", "CL OCUMARE", "CL", "Centro", 0, "07:00", "12:00"),
+    ("V099", "CL MARACAIBO SUR", "CL", "Occidente", 1, "07:00", "09:00"),
+    ("V084", "CD ARAGUA", "CD", "Centro", 0, "07:00", "12:30"),
+    ("V068", "CL PUERTO ORDAZ", "CL", "Oriente", 1, "07:00", "09:30"),
+    ("V067", "CL CARRIZAL", "CL", "Capital", 0, "07:00", "11:00"),
+    ("V065", "CL QUIZANDA", "CL", "Centro", 0, "07:00", "13:00"),
+    ("V062", "CL TURMERO", "CL", "Centro", 0, "07:00", "12:30"),
+    ("V044", "CL SAN CRISTOBAL", "CL", "Occidente", 1, "07:00", "09:30"),
+    ("V025", "CL VALENCIA", "CL", "Centro", 0, "07:00", "13:00"),
+    ("V019", "CD YARACUY", "CD", "Centro", 1, "07:00", "09:00"),
+    ("V006", "CL LA GUAIRA", "CL", "Capital", 0, "07:00", "11:30"),
 ]
+
+CENTROS_OFICIALES_SET = frozenset(c[0] for c in DEFAULT_CENTROS)
+CENTROS_OFICIALES_MAP = {c[0]: c for c in DEFAULT_CENTROS}
+
+
+def is_centro_oficial(codigo: str) -> bool:
+    return str(codigo or "").strip().upper() in CENTROS_OFICIALES_SET
+
+
+def normalizar_hhmm(valor: Optional[str], default: str = "07:00") -> str:
+    txt = str(valor or "").strip()
+    if len(txt) == 5 and txt[2] == ":":
+        hh, mm = txt[:2], txt[3:]
+        if hh.isdigit() and mm.isdigit() and 0 <= int(hh) <= 23 and 0 <= int(mm) <= 59:
+            return f"{int(hh):02d}:{int(mm):02d}"
+    return default
 
 DEFAULT_SKUS: List[Tuple[str, str, str, int, str, str]] = [
     ("123517", "MINALBA AGUA PET TR 600MLx24UN", "Agua 600 ml", 66, "C24", "Agua"),
@@ -236,7 +247,10 @@ def init_db() -> None:
                     nombre TEXT NOT NULL,
                     tipo TEXT NOT NULL DEFAULT 'CL',
                     region TEXT NOT NULL DEFAULT 'Nacional',
-                    activo INTEGER NOT NULL DEFAULT 1
+                    activo INTEGER NOT NULL DEFAULT 1,
+                    dias_transito INTEGER NOT NULL DEFAULT 0,
+                    hora_salida TEXT NOT NULL DEFAULT '07:00',
+                    hora_llegada TEXT NOT NULL DEFAULT '12:00'
                 )
                 """
             )
@@ -287,7 +301,7 @@ def init_db() -> None:
                     cjs_x_pal INTEGER NOT NULL DEFAULT 0,
                     tipo_vehiculo TEXT NOT NULL DEFAULT 'Gandola',
                     tipo_viaje TEXT NOT NULL DEFAULT 'S/C',
-                    estado_ruta TEXT NOT NULL DEFAULT 'En Ruta',
+                    estado_ruta TEXT NOT NULL DEFAULT 'AUTO',
                     created_at TEXT NOT NULL
                 )
                 """
@@ -341,18 +355,96 @@ def init_db() -> None:
             db.execute("CREATE INDEX IF NOT EXISTS idx_despachos_sku ON despachos(sku)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_auditoria_fecha ON auditoria_seguridad(fecha)")
 
-            # Seed de catálogos iniciales (idempotente)
-            for cod, nom, tipo, reg in DEFAULT_CENTROS:
+            # Migración segura de columnas de horario/tránsito para bases existentes
+            migrated_horarios = False
+            if db.pg:
+                col_check = db.fetchone(
+                    """
+                    SELECT column_name FROM information_schema.columns
+                    WHERE table_name = 'centros' AND column_name = 'dias_transito'
+                    """
+                )
+                if not col_check:
+                    migrated_horarios = True
+                    db.execute("ALTER TABLE centros ADD COLUMN IF NOT EXISTS dias_transito INTEGER NOT NULL DEFAULT 0")
+                    db.execute("ALTER TABLE centros ADD COLUMN IF NOT EXISTS hora_salida TEXT NOT NULL DEFAULT '07:00'")
+                    db.execute("ALTER TABLE centros ADD COLUMN IF NOT EXISTS hora_llegada TEXT NOT NULL DEFAULT '12:00'")
+            else:
+                cols_info = db.fetchall("PRAGMA table_info(centros)")
+                col_names = {c["name"] for c in cols_info}
+                if "dias_transito" not in col_names:
+                    migrated_horarios = True
+                    db.execute("ALTER TABLE centros ADD COLUMN dias_transito INTEGER NOT NULL DEFAULT 0")
+                if "hora_salida" not in col_names:
+                    migrated_horarios = True
+                    db.execute("ALTER TABLE centros ADD COLUMN hora_salida TEXT NOT NULL DEFAULT '07:00'")
+                if "hora_llegada" not in col_names:
+                    migrated_horarios = True
+                    db.execute("ALTER TABLE centros ADD COLUMN hora_llegada TEXT NOT NULL DEFAULT '12:00'")
+
+            # Purgar estrictamente cualquier centro o despacho fuera de los 21 centros oficiales
+            placeholders = ",".join(["?"] * len(DEFAULT_CENTROS))
+            codigos_oficiales = [c[0] for c in DEFAULT_CENTROS]
+            db.execute(f"DELETE FROM centros WHERE codigo NOT IN ({placeholders})", codigos_oficiales)
+            db.execute(f"DELETE FROM despachos WHERE centro NOT IN ({placeholders})", codigos_oficiales)
+
+            if migrated_horarios:
+                # Migrar estados legacy por defecto a modo AUTO dinámico por horario
+                db.execute(
+                    "UPDATE despachos SET estado_ruta = 'AUTO' WHERE estado_ruta IN ('En Ruta', 'Programado', '')"
+                )
+
+            # Seed / sincronización de los 21 centros oficiales
+            for cod, nom, tipo, reg, dias, h_sal, h_lle in DEFAULT_CENTROS:
                 if db.pg:
-                    db.execute(
-                        "INSERT INTO centros (codigo, nombre, tipo, region) VALUES (?, ?, ?, ?) ON CONFLICT (codigo) DO NOTHING",
-                        (cod, nom, tipo, reg),
-                    )
+                    if migrated_horarios:
+                        db.execute(
+                            """
+                            INSERT INTO centros (codigo, nombre, tipo, region, dias_transito, hora_salida, hora_llegada)
+                            VALUES (?, ?, ?, ?, ?, ?, ?)
+                            ON CONFLICT (codigo) DO UPDATE SET
+                                nombre = EXCLUDED.nombre,
+                                tipo = EXCLUDED.tipo,
+                                region = EXCLUDED.region,
+                                dias_transito = EXCLUDED.dias_transito,
+                                hora_salida = EXCLUDED.hora_salida,
+                                hora_llegada = EXCLUDED.hora_llegada
+                            """,
+                            (cod, nom, tipo, reg, dias, h_sal, h_lle),
+                        )
+                    else:
+                        db.execute(
+                            """
+                            INSERT INTO centros (codigo, nombre, tipo, region, dias_transito, hora_salida, hora_llegada)
+                            VALUES (?, ?, ?, ?, ?, ?, ?)
+                            ON CONFLICT (codigo) DO NOTHING
+                            """,
+                            (cod, nom, tipo, reg, dias, h_sal, h_lle),
+                        )
                 else:
-                    db.execute(
-                        "INSERT OR IGNORE INTO centros (codigo, nombre, tipo, region) VALUES (?, ?, ?, ?)",
-                        (cod, nom, tipo, reg),
-                    )
+                    if migrated_horarios:
+                        db.execute(
+                            """
+                            INSERT INTO centros (codigo, nombre, tipo, region, dias_transito, hora_salida, hora_llegada)
+                            VALUES (?, ?, ?, ?, ?, ?, ?)
+                            ON CONFLICT(codigo) DO UPDATE SET
+                                nombre = excluded.nombre,
+                                tipo = excluded.tipo,
+                                region = excluded.region,
+                                dias_transito = excluded.dias_transito,
+                                hora_salida = excluded.hora_salida,
+                                hora_llegada = excluded.hora_llegada
+                            """,
+                            (cod, nom, tipo, reg, dias, h_sal, h_lle),
+                        )
+                    else:
+                        db.execute(
+                            """
+                            INSERT OR IGNORE INTO centros (codigo, nombre, tipo, region, dias_transito, hora_salida, hora_llegada)
+                            VALUES (?, ?, ?, ?, ?, ?, ?)
+                            """,
+                            (cod, nom, tipo, reg, dias, h_sal, h_lle),
+                        )
 
             for cod, desc, corto, cjp, uni, fam in DEFAULT_SKUS:
                 if db.pg:
@@ -369,40 +461,78 @@ def init_db() -> None:
         _db_initialized = True
 
 
-def upsert_centro(db: CompatConnection, codigo: str, nombre: Optional[str] = None, tipo: str = "CL", region: str = "Nacional") -> None:
+def upsert_centro(
+    db: CompatConnection,
+    codigo: str,
+    nombre: Optional[str] = None,
+    tipo: str = "CL",
+    region: str = "Nacional",
+    dias_transito: Optional[int] = None,
+    hora_salida: Optional[str] = None,
+    hora_llegada: Optional[str] = None,
+) -> bool:
+    """Actualiza solo centros dentro de los 21 centros oficiales de Planta Minalba (RP06)."""
     cod = str(codigo or "").strip().upper()
-    if not cod:
-        return
-    nom = (nombre or "").strip() or f"Centro {cod}"
+    if not cod or cod not in CENTROS_OFICIALES_SET:
+        return False
+    base = CENTROS_OFICIALES_MAP[cod]
+    nom = (nombre or "").strip() or base[1]
+    tp = (tipo or "").strip().upper() or base[2]
+    reg = (region or "").strip() or base[3]
+    dias = max(0, min(7, int(dias_transito))) if dias_transito is not None else base[4]
+    h_sal = normalizar_hhmm(hora_salida, base[5])
+    h_lle = normalizar_hhmm(hora_llegada, base[6])
+
     if db.pg:
-        if nombre:
+        if nombre is not None or dias_transito is not None or hora_salida is not None or hora_llegada is not None:
             db.execute(
                 """
-                INSERT INTO centros (codigo, nombre, tipo, region)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT (codigo) DO UPDATE SET nombre = EXCLUDED.nombre, tipo = EXCLUDED.tipo, region = EXCLUDED.region
+                INSERT INTO centros (codigo, nombre, tipo, region, dias_transito, hora_salida, hora_llegada)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (codigo) DO UPDATE SET
+                    nombre = EXCLUDED.nombre,
+                    tipo = EXCLUDED.tipo,
+                    region = EXCLUDED.region,
+                    dias_transito = EXCLUDED.dias_transito,
+                    hora_salida = EXCLUDED.hora_salida,
+                    hora_llegada = EXCLUDED.hora_llegada
                 """,
-                (cod, nom, tipo, region),
+                (cod, nom, tp, reg, dias, h_sal, h_lle),
             )
         else:
             db.execute(
-                "INSERT INTO centros (codigo, nombre, tipo, region) VALUES (?, ?, ?, ?) ON CONFLICT (codigo) DO NOTHING",
-                (cod, nom, tipo, region),
+                """
+                INSERT INTO centros (codigo, nombre, tipo, region, dias_transito, hora_salida, hora_llegada)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (codigo) DO NOTHING
+                """,
+                (cod, nom, tp, reg, dias, h_sal, h_lle),
             )
     else:
-        if nombre:
+        if nombre is not None or dias_transito is not None or hora_salida is not None or hora_llegada is not None:
             db.execute(
                 """
-                INSERT INTO centros (codigo, nombre, tipo, region) VALUES (?, ?, ?, ?)
-                ON CONFLICT(codigo) DO UPDATE SET nombre = excluded.nombre, tipo = excluded.tipo, region = excluded.region
+                INSERT INTO centros (codigo, nombre, tipo, region, dias_transito, hora_salida, hora_llegada)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(codigo) DO UPDATE SET
+                    nombre = excluded.nombre,
+                    tipo = excluded.tipo,
+                    region = excluded.region,
+                    dias_transito = excluded.dias_transito,
+                    hora_salida = excluded.hora_salida,
+                    hora_llegada = excluded.hora_llegada
                 """,
-                (cod, nom, tipo, region),
+                (cod, nom, tp, reg, dias, h_sal, h_lle),
             )
         else:
             db.execute(
-                "INSERT OR IGNORE INTO centros (codigo, nombre, tipo, region) VALUES (?, ?, ?, ?)",
-                (cod, nom, tipo, region),
+                """
+                INSERT OR IGNORE INTO centros (codigo, nombre, tipo, region, dias_transito, hora_salida, hora_llegada)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (cod, nom, tp, reg, dias, h_sal, h_lle),
             )
+    return True
 
 
 def upsert_sku(
