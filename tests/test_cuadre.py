@@ -45,17 +45,11 @@ def run_checks() -> None:
     r1 = client.get("/")
     assert r1.status_code == 200 and b"Planta Minalba" in r1.data
 
-    # 2. Catálogo exacto de 21 centros oficiales + días de tránsito
+    # 2. Catálogo exacto de 21 centros oficiales
     centros_resp = client.get("/api/centros").get_json()["centros"]
     assert len(centros_resp) == 21, f"Esperados 21 centros oficiales, hay {len(centros_resp)}"
     codigos_db = {c["codigo"] for c in centros_resp}
     assert codigos_db == set(CENTROS_OFICIALES_SET), "Los códigos en BD no coinciden con los 21 oficiales"
-    dias_map = {c["codigo"]: int(c["dias_transito"]) for c in centros_resp}
-    for c1 in ("RP09", "V088", "V099", "V068", "V044", "V019"):
-        assert dias_map[c1] == 1, f"{c1} debe tener dias_transito=1, tiene {dias_map[c1]}"
-    assert dias_map["V041"] == 2, f"V041 debe tener dias_transito=2, tiene {dias_map['V041']}"
-    for c0 in ("RCM4", "RP02", "V010", "V001", "V078", "V046", "V035", "V007", "V084", "V067", "V065", "V062", "V025", "V006"):
-        assert dias_map[c0] == 0, f"{c0} debe tener dias_transito=0, tiene {dias_map[c0]}"
 
     # 3. Cuadre exacto Semana 49
     d_all = client.get("/api/dashboard?ejercicio=2027").get_json()
@@ -90,31 +84,7 @@ def run_checks() -> None:
     assert por_sku["95722"] == 13420
     assert por_sku["95723"] == 12978
 
-    # 4. Motor automático de horarios (Preparando -> En Ruta -> Entregado)
-    c_mismo_dia = {"dias_transito": 0, "hora_salida": "07:00", "hora_llegada": "12:00"}
-    r_prep = m.calcular_estado_dinamico("2026-12-07", "2026-12-07", c_mismo_dia, "AUTO", ahora=datetime(2026, 12, 7, 6, 30))
-    assert r_prep["estado_ruta"] == "Preparando" and r_prep["progreso_pct"] == 0.0 and r_prep["modo_estado"] == "AUTO"
-
-    r_ruta = m.calcular_estado_dinamico("2026-12-07", "2026-12-07", c_mismo_dia, "AUTO", ahora=datetime(2026, 12, 7, 9, 30))
-    assert r_ruta["estado_ruta"] == "En Ruta" and r_ruta["progreso_pct"] == 50.0 and r_ruta["modo_estado"] == "AUTO"
-
-    r_entr = m.calcular_estado_dinamico("2026-12-07", "2026-12-07", c_mismo_dia, "AUTO", ahora=datetime(2026, 12, 7, 12, 5))
-    assert r_entr["estado_ruta"] == "Entregado" and r_entr["progreso_pct"] == 100.0
-
-    # +1 día (ej. V088 CD ANZOATEGUI) y +2 días (V041 CL NUEVA ESPARTA)
-    c_1d = {"dias_transito": 1, "hora_salida": "07:00", "hora_llegada": "09:00"}
-    assert m.calcular_estado_dinamico("2026-12-07", "", c_1d, "AUTO", ahora=datetime(2026, 12, 7, 22, 0))["estado_ruta"] == "En Ruta"
-    assert m.calcular_estado_dinamico("2026-12-07", "", c_1d, "AUTO", ahora=datetime(2026, 12, 8, 9, 1))["estado_ruta"] == "Entregado"
-
-    c_2d = {"dias_transito": 2, "hora_salida": "07:00", "hora_llegada": "10:00"}
-    assert m.calcular_estado_dinamico("2026-12-07", "", c_2d, "AUTO", ahora=datetime(2026, 12, 8, 18, 0))["estado_ruta"] == "En Ruta"
-    assert m.calcular_estado_dinamico("2026-12-07", "", c_2d, "AUTO", ahora=datetime(2026, 12, 9, 10, 5))["estado_ruta"] == "Entregado"
-
-    # Override manual
-    r_man = m.calcular_estado_dinamico("2026-12-07", "", c_mismo_dia, "Preparando", ahora=datetime(2026, 12, 7, 15, 0))
-    assert r_man["estado_ruta"] == "Preparando" and r_man["modo_estado"] == "MANUAL"
-
-    # 5. Filtro estricto al subir Excel: ignora centros externos (V002, V999)
+    # 4. Filtro estricto al subir Excel: ignora centros externos (V002, V999)
     fake_parsed = {
         "ejercicio": 2099,
         "numero_semana": 1,
@@ -161,23 +131,22 @@ def run_checks() -> None:
     assert sum(x["cajas"] for x in re_parsed["rows"]) == 100999
     assert len({x["pedido"] for x in re_parsed["rows"]}) == 53
 
-    # 7. API centros (rechaza no oficial, guarda horario oficial) y estado ruta
+    # 6. API centros (rechaza no oficial) y cambio directo Preparando -> En Ruta -> Entregado
     bad_c = client.put("/api/centros", json={"codigo": "V999", "nombre": "Centro Falso"}, headers=headers)
     assert bad_c.status_code == 400
 
     ok_c = client.put(
         "/api/centros",
-        json={"codigo": "V006", "nombre": "CL LA GUAIRA", "tipo": "CL", "region": "Capital", "dias_transito": 0, "hora_salida": "07:00", "hora_llegada": "11:30"},
+        json={"codigo": "V006", "nombre": "CL LA GUAIRA", "tipo": "CL", "region": "Capital"},
         headers=headers,
     )
     assert ok_c.status_code == 200 and ok_c.get_json()["ok"] is True
 
-    st = client.patch("/api/rutas/RCM4/estado", json={"estado_ruta": "Preparando", "semana_id": sem49["id"]}, headers=headers)
-    assert st.status_code == 200 and st.get_json()["ok"] is True
-    st_auto = client.patch("/api/rutas/RCM4/estado", json={"estado_ruta": "AUTO", "semana_id": sem49["id"]}, headers=headers)
-    assert st_auto.status_code == 200 and st_auto.get_json()["ok"] is True
+    for est in ("En Ruta", "Entregado", "Preparando"):
+        st = client.patch("/api/rutas/RCM4/estado", json={"estado_ruta": est, "semana_id": sem49["id"]}, headers=headers)
+        assert st.status_code == 200 and st.get_json()["ok"] is True
 
-    print("OK: 21 CENTROS OFICIALES + MOTOR AUTOMATICO DE HORARIOS + FILTRO EXCEL + CUADRE 100% VERIFICADOS!")
+    print("OK: 21 CENTROS OFICIALES + FILTRO EXCEL + ESTADOS MANUALES + CUADRE 100% VERIFICADOS!")
 
 
 if __name__ == "__main__":

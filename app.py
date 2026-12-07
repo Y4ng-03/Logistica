@@ -10,20 +10,16 @@ import queue
 import threading
 import time
 from collections import defaultdict
-from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
 from flask import Flask, Response, g, jsonify, render_template, request, send_file
 
 from db import (
-    CENTROS_OFICIALES_SET,
     get_db,
     init_db,
     is_centro_oficial,
     is_postgres,
-    normalizar_hhmm,
     now_iso,
-    plant_now,
     registrar_auditoria,
     upsert_centro,
     upsert_sku,
@@ -100,86 +96,12 @@ def _ensure_semana(
         return int(cur.lastrowid)
 
 
-ESTADOS_RUTA_VALIDOS = ("AUTO", "Preparando", "En Ruta", "Entregado")
+ESTADOS_RUTA_VALIDOS = ("Preparando", "En Ruta", "Entregado")
 
 
-def calcular_estado_dinamico(
-    fecha_salida: str,
-    fecha_entrega: str,
-    centro_info: Dict[str, Any],
-    estado_guardado: str = "AUTO",
-    ahora: Optional[datetime] = None,
-) -> Dict[str, Any]:
-    """Calcula en tiempo real el estado Preparando -> En Ruta -> Entregado según horario del centro."""
-    now_dt = ahora or plant_now()
-    dias = int(centro_info.get("dias_transito") or 0)
-    h_sal = normalizar_hhmm(centro_info.get("hora_salida"), "07:00")
-    h_lle = normalizar_hhmm(centro_info.get("hora_llegada"), "12:00")
-    sal_h, sal_m = int(h_sal[:2]), int(h_sal[3:])
-    lle_h, lle_m = int(h_lle[:2]), int(h_lle[3:])
-
-    base_date = None
-    for cand in (fecha_salida, fecha_entrega):
-        s = str(cand or "").strip()[:10]
-        if len(s) == 10:
-            try:
-                base_date = datetime.strptime(s, "%Y-%m-%d").date()
-                break
-            except ValueError:
-                pass
-    if base_date is None:
-        base_date = now_dt.date()
-
-    salida_dt = datetime(base_date.year, base_date.month, base_date.day, sal_h, sal_m)
-    llegada_date = base_date + timedelta(days=dias)
-    llegada_dt = datetime(llegada_date.year, llegada_date.month, llegada_date.day, lle_h, lle_m)
-    if llegada_dt <= salida_dt:
-        llegada_dt = salida_dt + timedelta(hours=1)
-
-    if now_dt < salida_dt:
-        auto_estado = "Preparando"
-        progreso_pct = 0.0
-    elif now_dt < llegada_dt:
-        auto_estado = "En Ruta"
-        total_sec = max(1.0, (llegada_dt - salida_dt).total_seconds())
-        elapsed_sec = (now_dt - salida_dt).total_seconds()
-        progreso_pct = round(min(99.0, max(1.0, (elapsed_sec / total_sec) * 100.0)), 1)
-    else:
-        auto_estado = "Entregado"
-        progreso_pct = 100.0
-
-    est_raw = str(estado_guardado or "AUTO").strip()
-    if est_raw in ("Preparando", "En Ruta", "Entregado"):
-        estado_efectivo = est_raw
-        modo_estado = "MANUAL"
-        if est_raw == "Preparando":
-            progreso_pct = 0.0
-        elif est_raw == "Entregado":
-            progreso_pct = 100.0
-        elif est_raw == "En Ruta" and progreso_pct in (0.0, 100.0):
-            progreso_pct = 50.0
-    else:
-        estado_efectivo = auto_estado
-        modo_estado = "AUTO"
-
-    if dias == 0:
-        eta_texto = f"{h_sal} → {h_lle} (Mismo día)"
-    elif dias == 1:
-        eta_texto = f"{h_sal} → +1 día {h_lle}"
-    else:
-        eta_texto = f"{h_sal} → +{dias} días {h_lle}"
-
-    return {
-        "estado_ruta": estado_efectivo,
-        "modo_estado": modo_estado,
-        "dias_transito": dias,
-        "hora_salida": h_sal,
-        "hora_llegada": h_lle,
-        "salida_iso": salida_dt.strftime("%Y-%m-%d %H:%M"),
-        "llegada_iso": llegada_dt.strftime("%Y-%m-%d %H:%M"),
-        "progreso_pct": progreso_pct,
-        "eta_texto": eta_texto,
-    }
+def _normalizar_estado_ruta(valor: Any) -> str:
+    est = str(valor or "Preparando").strip()
+    return est if est in ESTADOS_RUTA_VALIDOS else "Preparando"
 
 
 def save_parsed_week(parsed: Dict[str, Any], filename: str, replace_week: bool = True) -> Dict[str, Any]:
@@ -245,7 +167,7 @@ def save_parsed_week(parsed: Dict[str, Any], filename: str, replace_week: bool =
                     int(r["cjs_x_pal"]),
                     r["tipo_vehiculo"],
                     r["tipo_viaje"],
-                    "AUTO",
+                    "Preparando",
                     ts,
                 )
             )
@@ -406,8 +328,6 @@ def _build_dashboard_payload(
     cajas_sf: Dict[Tuple[str, str], int] = defaultdict(int)
     cajas_cs: Dict[Tuple[str, str], int] = defaultdict(int)
 
-    ahora_planta = plant_now()
-
     for r in rows:
         cj = int(r["cajas"] or 0)
         pal = float(r["paletas"] or 0)
@@ -418,11 +338,9 @@ def _build_dashboard_payload(
         fsal = str(r["fecha_salida"] or "")
         fent = str(r["fecha_entrega"] or "")
         veh = str(r["tipo_vehiculo"] or "Gandola")
-        est_raw = str(r["estado_ruta"] or "AUTO")
+        est = _normalizar_estado_ruta(r["estado_ruta"])
         sem_num = int(r["numero_semana"])
         c_info = centros_map.get(ctr, {})
-        dyn = calcular_estado_dinamico(fsal, fent, c_info, est_raw, ahora=ahora_planta)
-        est = dyn["estado_ruta"]
 
         total_cajas += cj
         total_paletas += pal
@@ -442,15 +360,6 @@ def _build_dashboard_payload(
                 "tipo_vehiculo": veh,
                 "tipo_viaje": r["tipo_viaje"],
                 "estado_ruta": est,
-                "estado_guardado": est_raw,
-                "modo_estado": dyn["modo_estado"],
-                "dias_transito": dyn["dias_transito"],
-                "hora_salida": dyn["hora_salida"],
-                "hora_llegada": dyn["hora_llegada"],
-                "salida_iso": dyn["salida_iso"],
-                "llegada_iso": dyn["llegada_iso"],
-                "progreso_pct": dyn["progreso_pct"],
-                "eta_texto": dyn["eta_texto"],
                 "creado_por": r["creado_por"],
                 "semana_id": r["semana_id"],
                 "semana_etiqueta": r["semana_etiqueta"],
@@ -498,19 +407,13 @@ def _build_dashboard_payload(
                 "nombre": c_info.get("nombre", ctr),
                 "tipo": c_info.get("tipo", "CL"),
                 "region": c_info.get("region", "Nacional"),
-                "dias_transito": int(c_info.get("dias_transito") or 0),
-                "hora_salida": normalizar_hhmm(c_info.get("hora_salida"), "07:00"),
-                "hora_llegada": normalizar_hhmm(c_info.get("hora_llegada"), "12:00"),
-                "eta_texto": dyn["eta_texto"],
                 "cajas": 0,
                 "paletas": 0.0,
                 "pedidos_set": set(),
                 "gandolas_set": set(),
                 "kodiaks_set": set(),
                 "sku_cajas": defaultdict(int),
-                "estados_pedido": {},
-                "progresos_en_ruta": [],
-                "modos_set": set(),
+                "estados": defaultdict(int),
                 "ultima_salida": fsal,
             }
         cs = centro_stats[ctr]
@@ -522,11 +425,7 @@ def _build_dashboard_payload(
         else:
             cs["kodiaks_set"].add(ped)
         cs["sku_cajas"][skus_map.get(sk, {}).get("nombre_corto", desc[:22])] += cj
-        if ped not in cs["estados_pedido"]:
-            cs["estados_pedido"][ped] = est
-            if est == "En Ruta":
-                cs["progresos_en_ruta"].append(dyn["progreso_pct"])
-        cs["modos_set"].add(dyn["modo_estado"])
+        cs["estados"][est] += 1
         if fsal > cs["ultima_salida"]:
             cs["ultima_salida"] = fsal
 
@@ -580,30 +479,13 @@ def _build_dashboard_payload(
     por_centro = []
     for c in sorted(centro_stats.values(), key=lambda x: -x["cajas"]):
         top_sku = max(c["sku_cajas"].items(), key=lambda kv: kv[1])[0] if c["sku_cajas"] else "—"
-        est_vals = list(c["estados_pedido"].values())
-        v_prep = sum(1 for e in est_vals if e == "Preparando")
-        v_ruta = sum(1 for e in est_vals if e == "En Ruta")
-        v_entr = sum(1 for e in est_vals if e == "Entregado")
-        if v_ruta > 0:
-            estado_dom = "En Ruta"
-            progreso_dom = round(sum(c["progresos_en_ruta"]) / len(c["progresos_en_ruta"]), 1) if c["progresos_en_ruta"] else 50.0
-        elif v_prep > 0:
-            estado_dom = "Preparando"
-            progreso_dom = 0.0
-        else:
-            estado_dom = "Entregado"
-            progreso_dom = 100.0
-        modo_dom = "MANUAL" if "MANUAL" in c["modos_set"] else "AUTO"
+        estado_dom = max(c["estados"].items(), key=lambda kv: kv[1])[0] if c["estados"] else "Preparando"
         por_centro.append(
             {
                 "centro": c["centro"],
                 "nombre": c["nombre"],
                 "tipo": c["tipo"],
                 "region": c["region"],
-                "dias_transito": c["dias_transito"],
-                "hora_salida": c["hora_salida"],
-                "hora_llegada": c["hora_llegada"],
-                "eta_texto": c["eta_texto"],
                 "cajas": c["cajas"],
                 "paletas": round(c["paletas"], 1),
                 "viajes": len(c["pedidos_set"]),
@@ -611,11 +493,6 @@ def _build_dashboard_payload(
                 "kodiaks": len(c["kodiaks_set"]),
                 "top_sku": top_sku,
                 "estado_ruta": estado_dom,
-                "modo_estado": modo_dom,
-                "progreso_pct": progreso_dom,
-                "viajes_preparando": v_prep,
-                "viajes_en_ruta": v_ruta,
-                "viajes_entregados": v_entr,
                 "ultima_salida": c["ultima_salida"],
                 "pct": round((c["cajas"] / total_cajas) * 100, 1) if total_cajas else 0.0,
             }
@@ -877,9 +754,7 @@ def api_create_pedido():
     fecha_entrega = str(data.get("fecha_entrega") or fecha_salida).strip()
     tipo_vehiculo = str(data.get("tipo_vehiculo") or "Gandola").strip()
     tipo_viaje = str(data.get("tipo_viaje") or "S/C").strip()
-    estado_ruta = str(data.get("estado_ruta") or "AUTO").strip()
-    if estado_ruta not in ESTADOS_RUTA_VALIDOS:
-        estado_ruta = "AUTO"
+    estado_ruta = _normalizar_estado_ruta(data.get("estado_ruta") or "Preparando")
     ejercicio = int(data.get("ejercicio") or 2027)
     numero_semana = int(data.get("numero_semana") or 49)
     posiciones = data.get("posiciones") or []
@@ -968,9 +843,9 @@ def api_delete_pedido(pedido: str):
 def api_update_ruta_estado(centro: str):
     bootstrap_if_empty()
     data = request.get_json(silent=True) or {}
-    estado = str(data.get("estado_ruta") or "AUTO").strip()
+    estado = str(data.get("estado_ruta") or "Preparando").strip()
     if estado not in ESTADOS_RUTA_VALIDOS:
-        return jsonify({"ok": False, "error": "Estado inválido. Use AUTO, Preparando, En Ruta o Entregado."}), 400
+        return jsonify({"ok": False, "error": "Estado inválido. Use Preparando, En Ruta o Entregado."}), 400
     semana_id = data.get("semana_id")
     ctr = centro.strip().upper()
     if not is_centro_oficial(ctr):
@@ -998,28 +873,12 @@ def api_centros():
     nombre = str(data.get("nombre") or "").strip()
     tipo = str(data.get("tipo") or "CL").strip().upper()
     region = str(data.get("region") or "Nacional").strip()
-    dias_transito = data.get("dias_transito")
-    hora_salida = data.get("hora_salida")
-    hora_llegada = data.get("hora_llegada")
     if not codigo or not nombre:
         return jsonify({"ok": False, "error": "Código y nombre son obligatorios."}), 400
     if not is_centro_oficial(codigo):
         return jsonify({"ok": False, "error": f"El centro {codigo} no pertenece a los 21 centros oficiales activos."}), 400
-    try:
-        dias_int = max(0, min(7, int(dias_transito))) if dias_transito is not None and str(dias_transito) != "" else None
-    except (TypeError, ValueError):
-        return jsonify({"ok": False, "error": "Días de tránsito inválido."}), 400
     with get_db() as db:
-        upsert_centro(
-            db,
-            codigo,
-            nombre,
-            tipo,
-            region,
-            dias_transito=dias_int,
-            hora_salida=str(hora_salida) if hora_salida is not None else None,
-            hora_llegada=str(hora_llegada) if hora_llegada is not None else None,
-        )
+        upsert_centro(db, codigo, nombre, tipo, region)
     broadcast_event("centro_updated", {"codigo": codigo, "nombre": nombre})
     return jsonify({"ok": True, "codigo": codigo, "nombre": nombre})
 

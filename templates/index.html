@@ -1251,8 +1251,8 @@
       <div class="card">
         <div class="section-head">
           <div>
-            <div class="section-title">🏭 Catálogo Oficial de 21 Centros y Horarios de Llegada (CA / CL / CD)</div>
-            <div class="section-hint">Solo estos 21 centros oficiales se muestran al subir Excel. Configura Días de Tránsito, Hora Salida y Hora Llegada para automatizar Preparando → En Ruta → Entregado.</div>
+            <div class="section-title">🏭 Catálogo Oficial de 21 Centros (CA / CL / CD)</div>
+            <div class="section-hint">Solo estos 21 centros oficiales se muestran y se importan al subir Excel.</div>
           </div>
           <button class="btn btn-cyan btn-sm" onclick="openModal('modalCentrosImport')">📤 Importar desde Reporte de Abastecimiento</button>
         </div>
@@ -1662,15 +1662,9 @@
         const isGandola = r.gandolas >= r.kodiaks;
         const estKey = r.estado_ruta === 'Entregado' ? 'delivered' : (r.estado_ruta === 'Preparando' ? 'waiting' : 'flowing');
         const chipCls = r.estado_ruta === 'Entregado' ? 'entregado' : (r.estado_ruta === 'Preparando' ? 'preparando' : 'en-ruta');
-        const nextEst = r.modo_estado === 'AUTO'
-          ? 'Preparando'
-          : (r.estado_ruta === 'Preparando' ? 'En Ruta' : (r.estado_ruta === 'En Ruta' ? 'Entregado' : 'AUTO'));
+        const nextEst = r.estado_ruta === 'Preparando' ? 'En Ruta' : (r.estado_ruta === 'En Ruta' ? 'Entregado' : 'Preparando');
         const trucksCount = estKey === 'flowing' ? 4 : 1;
         const trucksHtml = Array.from({ length: trucksCount }).map(() => truckSvg(isGandola)).join('');
-        const progPct = Number(r.progreso_pct || 0);
-        const modeTitle = r.modo_estado === 'AUTO'
-          ? 'Automático por horario (clic para forzar estado manual)'
-          : 'Estado manual (clic para avanzar o volver a AUTO)';
         return `
           <div class="route-card ${selectedCtr === r.centro ? 'selected' : ''}" onclick="toggleCentroFilter('${r.centro}')">
             <div class="route-top">
@@ -1678,14 +1672,11 @@
                 <span class="dest-code">${r.centro}</span>
                 <span class="dest-name" title="${r.nombre}">${r.nombre}</span>
               </div>
-              <button class="status-chip ${chipCls}" title="${modeTitle}" onclick="event.stopPropagation(); changeRouteStatus('${r.centro}', '${nextEst}')">${r.estado_ruta}</button>
+              <button class="status-chip ${chipCls}" title="Cambiar estado de ruta" onclick="event.stopPropagation(); changeRouteStatus('${r.centro}', '${nextEst}')">${r.estado_ruta}</button>
             </div>
             <div class="highway-stage">
               <div class="trucks-track ${estKey}">${trucksHtml}</div>
               <div class="road-rail ${estKey}"></div>
-            </div>
-            <div class="route-prog-bar" title="Progreso estimado de ruta: ${progPct}%">
-              <div class="route-prog-fill ${estKey}" style="width:${Math.max(estKey === 'waiting' ? 4 : 8, progPct)}%"></div>
             </div>
             <div class="route-meta">
               <span class="route-nums">${r.viajes} viaje${r.viajes === 1 ? '' : 's'} · ${fmtNum(r.cajas)} cjs</span>
@@ -1888,9 +1879,6 @@
               <th>Nombre del Centro (editable)</th>
               <th>Tipo</th>
               <th>Región</th>
-              <th>Días Tránsito</th>
-              <th>Hora Salida</th>
-              <th>Hora Llegada</th>
               <th>Acción</th>
             </tr>
           </thead>
@@ -1898,23 +1886,13 @@
             ${list.map(c => `
               <tr>
                 <td><strong style="font-family:var(--font-mono);">${c.codigo}</strong></td>
-                <td><input id="cn-${c.codigo}" value="${c.nombre.replace(/"/g, '&quot;')}" style="width:100%;min-width:190px;padding:5px 8px;border:1px solid var(--hairline);border-radius:6px;" /></td>
+                <td><input id="cn-${c.codigo}" value="${c.nombre.replace(/"/g, '&quot;')}" style="width:100%;min-width:210px;padding:5px 8px;border:1px solid var(--hairline);border-radius:6px;" /></td>
                 <td>
                   <select id="ct-${c.codigo}" style="padding:5px 7px;border:1px solid var(--hairline);border-radius:6px;">
                     ${['CA', 'CL', 'CD'].map(t => `<option value="${t}" ${c.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}
                   </select>
                 </td>
-                <td><input id="cr-${c.codigo}" value="${c.region || 'Nacional'}" style="width:105px;padding:5px 8px;border:1px solid var(--hairline);border-radius:6px;" /></td>
-                <td>
-                  <select id="cd-${c.codigo}" style="padding:5px 7px;border:1px solid var(--hairline);border-radius:6px;">
-                    <option value="0" ${Number(c.dias_transito || 0) === 0 ? 'selected' : ''}>Mismo día (0)</option>
-                    <option value="1" ${Number(c.dias_transito || 0) === 1 ? 'selected' : ''}>+1 día después</option>
-                    <option value="2" ${Number(c.dias_transito || 0) === 2 ? 'selected' : ''}>+2 días después</option>
-                    <option value="3" ${Number(c.dias_transito || 0) === 3 ? 'selected' : ''}>+3 días después</option>
-                  </select>
-                </td>
-                <td><input id="cs-${c.codigo}" type="time" value="${c.hora_salida || '07:00'}" style="padding:4px 6px;border:1px solid var(--hairline);border-radius:6px;font-family:var(--font-mono);" /></td>
-                <td><input id="cl-${c.codigo}" type="time" value="${c.hora_llegada || '12:00'}" style="padding:4px 6px;border:1px solid var(--hairline);border-radius:6px;font-family:var(--font-mono);" /></td>
+                <td><input id="cr-${c.codigo}" value="${c.region || 'Nacional'}" style="width:120px;padding:5px 8px;border:1px solid var(--hairline);border-radius:6px;" /></td>
                 <td><button class="btn btn-sm btn-primary" onclick="saveCentro('${c.codigo}')">💾 Guardar</button></td>
               </tr>
             `).join('')}
@@ -1927,16 +1905,13 @@
       const nombre = document.getElementById(`cn-${codigo}`).value.trim();
       const tipo = document.getElementById(`ct-${codigo}`).value;
       const region = document.getElementById(`cr-${codigo}`).value.trim();
-      const dias_transito = Number(document.getElementById(`cd-${codigo}`).value || 0);
-      const hora_salida = document.getElementById(`cs-${codigo}`).value || '07:00';
-      const hora_llegada = document.getElementById(`cl-${codigo}`).value || '12:00';
       const res = await fetch('/api/centros', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ codigo, nombre, tipo, region, dias_transito, hora_salida, hora_llegada }),
+        body: JSON.stringify({ codigo, nombre, tipo, region }),
       });
       const data = await res.json();
-      if (data.ok) { showToast(`Centro ${codigo} guardado (${hora_salida} → +${dias_transito}d ${hora_llegada})`); loadDashboard(); }
+      if (data.ok) { showToast(`Centro ${codigo} guardado como "${nombre}"`); loadDashboard(); }
       else showToast(data.error || 'Error guardando centro', true);
     }
 
@@ -2067,14 +2042,6 @@
 
     loadDashboard();
     connectSSE();
-
-    // Actualización automática cada 60 s para transiciones en vivo Preparando -> En Ruta -> Entregado
-    setInterval(() => {
-      const modalOpen = document.querySelector('.modal-backdrop.show');
-      if (!modalOpen && !document.hidden) {
-        loadDashboard();
-      }
-    }, 60000);
   </script>
 </body>
 </html>
